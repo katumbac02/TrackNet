@@ -1,0 +1,139 @@
+{
+  "archivos": {
+    "log_entrada_default": "consola1.log",
+    "json_salida_default": "consola1_telemetry.json",
+    "codificacion": "utf-8"
+  },
+  "red_y_equipo": {
+    "servidor_destino": "66.231.64.228:16212",
+    "frecuencia_reporte_s": 10,
+    "cola_offline_habilitada": true,
+    "velocidad_umbral_kmh": 10,
+    "cantidad_camaras": 4
+  },
+  "catalogos_referencia": {
+    "vehiculos_por_terminal": {
+      "40058": {
+        "placa": null,
+        "disco": null,
+        "empresa": "METROURBANO",
+        "empresa_id": 8
+      },
+      "40063": {
+        "placa": null,
+        "disco": null,
+        "empresa": "METROURBANO",
+        "empresa_id": 8
+      }
+    },
+    "conductores_por_legajo": {
+      "40229": {
+        "conductor_id": 815,
+        "cedula": null,
+        "nombre": null
+      }
+    },
+    "capacidad_maxima_por_tipo_bus": {
+      "ALIMENTADOR4": 80,
+      "DEFAULT": null
+    }
+  },
+  "perfiles_validador": {
+    "7": "General / Tarifa Normal",
+    "8": "Estudiante / Medio Pasaje",
+    "35": "Tercera Edad / Discapacidad",
+    "37": "Saldo Insuficiente / Rechazado",
+    "666": "Operador / Servicio"
+  },
+  "mapeo_campos_consola": {
+    "bloque_1_posicion_identificacion": {
+      "consola_serie": "consola_serie",
+      "consola_serie_formateada": "consola_serie_formateada",
+      "terminal_id": "terminal_id",
+      "validador_id": "validador_id",
+      "placa_bus": "placa_bus",
+      "unidad_negocio": "unidad_negocio",
+      "empresa": "empresa",
+      "fecha_hora_gps": "fecha_hora_gps",
+      "fecha_hora_servidor": "fecha_hora_servidor",
+      "timestamp_epoch": "timestamp_epoch",
+      "latitud": "latitud",
+      "longitud": "longitud",
+      "gps_fix": "gps_fix",
+      "velocidad_kmh": "velocidad_kmh",
+      "rumbo_grados": "rumbo_grados",
+      "odometro_total_m": "odometro_total_m",
+      "precision_gps_m": "precision_gps_m",
+      "version_sw_consola": "version_sw_consola",
+      "version_comtrackme": "version_comtrackme",
+      "version_libhw": "version_libhw",
+      "estado_consola": "estado_consola",
+      "state_code": "state_code",
+      "estado_conexion": "estado_conexion",
+      "estado_validador": "estado_validador",
+      "regla_transmision": "regla_transmision"
+    },
+    "bloque_2_conductor_viaje_emergencia": {
+      "conductor_id": "conductor_id",
+      "legajo": "legajo",
+      "cedula": "cedula",
+      "metodo_identificacion": "metodo_identificacion",
+      "sesion_activa": "sesion_activa",
+      "linea_id": "linea_id",
+      "ruta_codigo": "ruta_codigo",
+      "diagrama_servicio_id": "diagrama_servicio_id",
+      "diagrama_tipo": "diagrama_tipo",
+      "recorrido": "recorrido",
+      "sentido": "sentido",
+      "servicio_num": "servicio_num",
+      "turno_id": "turno_id",
+      "servicio_id": "servicio_id",
+      "inicio_viaje": "inicio_viaje",
+      "fin_viaje": "fin_viaje",
+      "panico_activo": "panico_activo",
+      "fuera_de_servicio": "fuera_de_servicio",
+      "novedades_audio": "novedades_audio"
+    },
+    "bloque_3_pasajeros_puertas": {
+      "camaras_cantidad": "camaras_cantidad",
+      "detalle_por_camara": "detalle_por_camara",
+      "estado_sensores_camara": "estado_sensores_camara",
+      "ultimo_envio_on": "ultimo_envio_on",
+      "ultimo_envio_off": "ultimo_envio_off",
+      "passenger_count_a_bordo": "passenger_count_a_bordo",
+      "last_pax_count_reset": "last_pax_count_reset",
+      "eventos_reinicio": "eventos_reinicio",
+      "bus_type_id": "bus_type_id",
+      "bus_type_desc": "bus_type_desc",
+      "puertas_configuradas": "puertas_configuradas",
+      "telemetria_apertura_cierre_disponible": "telemetria_apertura_cierre_disponible",
+      "estado_puertas": "estado_puertas",
+      "capacidad_configurada_log": "capacidad_configurada_log",
+      "capacidad_referencia_config": "capacidad_referencia_config",
+      "eventos_movimiento_puertas": "eventos_movimiento_puertas"
+    },
+    "bloque_4_vigilancia_adas_dms": {
+      "modulo_disponible": "modulo_disponible",
+      "alertas_fatiga_distraccion": "alertas_fatiga_distraccion",
+      "evidencia_multimedia": "evidencia_multimedia",
+      "estado_mdvr": "estado_mdvr",
+      "acceso_streaming": "acceso_streaming"
+    },
+    "bloque_5_inventario_equipos": {
+      "consola": "consola",
+      "validador": "validador",
+      "perifericos": "perifericos",
+      "red_ips": "red_ips",
+      "mac_address": "mac_address",
+      "fecha_instalacion": "fecha_instalacion"
+    },
+    "bloque_6_y_7_registros_y_mensajeria": {
+      "registro_id_secuencial": "registro_id_secuencial",
+      "paso_por_paradas": "paso_por_paradas",
+      "mensajes_recibidos_y_respuestas": "mensajes_recibidos_y_respuestas",
+      "panel_led_externo_disponible": "panel_led_externo_disponible",
+      "parametria_cargada": "parametria_cargada",
+      "transacciones_validador": "transacciones_validador"
+    }
+  }
+}

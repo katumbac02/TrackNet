@@ -1,0 +1,2289 @@
+{
+  "posicion_e_identificacion": {
+    "consola_serie": null,
+    "consola_serie_formateada": null,
+    "terminal_id": "40058",
+    "validador_id": "2000-00164",
+    "placa_bus": null,
+    "unidad_negocio": "Empresa_8",
+    "empresa": "METROURBANO",
+    "fecha_hora_gps": "2026-11-27T12:35:52",
+    "fecha_hora_servidor": "2026-11-27T12:35:52",
+    "timestamp_epoch": 1796941587,
+    "latitud": -2.21695,
+    "longitud": -79.92347,
+    "gps_fix": false,
+    "velocidad_kmh": 0,
+    "rumbo_grados": null,
+    "odometro_total_m": null,
+    "precision_gps_m": null,
+    "version_sw_consola": "v3.21.0",
+    "version_comtrackme": null,
+    "version_libhw": null,
+    "estado_consola": "Servicio Cerrado",
+    "state_code": 15,
+    "estado_conexion": "CONEXION_OK",
+    "estado_validador": "VALIDATOR_ON",
+    "regla_transmision": {
+      "frecuencia_s": 10,
+      "cola_offline": true,
+      "ultimo_registro_id": 9598
+    }
+  },
+  "conductor_viaje_emergencia": {
+    "conductor_id": null,
+    "legajo": null,
+    "cedula": null,
+    "metodo_identificacion": "NO_IDENTIFICADO",
+    "sesion_activa": false,
+    "linea_id": null,
+    "ruta_codigo": "T406-LA PISTA",
+    "diagrama_servicio_id": null,
+    "diagrama_tipo": null,
+    "recorrido": null,
+    "sentido": null,
+    "servicio_num": null,
+    "turno_id": null,
+    "servicio_id": null,
+    "inicio_viaje": null,
+    "fin_viaje": "2026-11-27T12:35:46",
+    "panico_activo": false,
+    "fuera_de_servicio": false,
+    "novedades_audio": [
+      {
+        "fecha_hora": "2026-11-27T11:13:11",
+        "archivo_wav": null,
+        "latitud": -2.21957,
+        "longitud": -79.9245,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:13:32",
+        "archivo_wav": null,
+        "latitud": -2.22015,
+        "longitud": -79.92327,
+        "velocidad_kmh": 61
+      },
+      {
+        "fecha_hora": "2026-11-27T11:13:53",
+        "archivo_wav": null,
+        "latitud": -2.22015,
+        "longitud": -79.92327,
+        "velocidad_kmh": 31
+      },
+      {
+        "fecha_hora": "2026-11-27T11:14:14",
+        "archivo_wav": null,
+        "latitud": -2.22148,
+        "longitud": -79.92164,
+        "velocidad_kmh": 27
+      },
+      {
+        "fecha_hora": "2026-11-27T11:14:35",
+        "archivo_wav": null,
+        "latitud": -2.22232,
+        "longitud": -79.9197,
+        "velocidad_kmh": 14
+      },
+      {
+        "fecha_hora": "2026-11-27T11:14:56",
+        "archivo_wav": null,
+        "latitud": -2.22336,
+        "longitud": -79.91985,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T11:15:17",
+        "archivo_wav": null,
+        "latitud": -2.22336,
+        "longitud": -79.91985,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:15:38",
+        "archivo_wav": null,
+        "latitud": -2.22386,
+        "longitud": -79.92008,
+        "velocidad_kmh": 40
+      },
+      {
+        "fecha_hora": "2026-11-27T11:15:59",
+        "archivo_wav": null,
+        "latitud": -2.22178,
+        "longitud": -79.91915,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:16:20",
+        "archivo_wav": null,
+        "latitud": -2.22178,
+        "longitud": -79.91915,
+        "velocidad_kmh": 5
+      },
+      {
+        "fecha_hora": "2026-11-27T11:16:41",
+        "archivo_wav": null,
+        "latitud": -2.22129,
+        "longitud": -79.91945,
+        "velocidad_kmh": 37
+      },
+      {
+        "fecha_hora": "2026-11-27T11:17:02",
+        "archivo_wav": null,
+        "latitud": -2.22028,
+        "longitud": -79.91865,
+        "velocidad_kmh": 37
+      },
+      {
+        "fecha_hora": "2026-11-27T11:17:23",
+        "archivo_wav": null,
+        "latitud": -2.22028,
+        "longitud": -79.91865,
+        "velocidad_kmh": 22
+      },
+      {
+        "fecha_hora": "2026-11-27T11:17:44",
+        "archivo_wav": null,
+        "latitud": -2.21965,
+        "longitud": -79.91746,
+        "velocidad_kmh": 11
+      },
+      {
+        "fecha_hora": "2026-11-27T11:18:05",
+        "archivo_wav": null,
+        "latitud": -2.21921,
+        "longitud": -79.91671,
+        "velocidad_kmh": 27
+      },
+      {
+        "fecha_hora": "2026-11-27T11:18:26",
+        "archivo_wav": null,
+        "latitud": -2.21834,
+        "longitud": -79.91438,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T11:18:47",
+        "archivo_wav": null,
+        "latitud": -2.21834,
+        "longitud": -79.91438,
+        "velocidad_kmh": 18
+      },
+      {
+        "fecha_hora": "2026-11-27T11:19:08",
+        "archivo_wav": null,
+        "latitud": -2.21847,
+        "longitud": -79.91362,
+        "velocidad_kmh": 37
+      },
+      {
+        "fecha_hora": "2026-11-27T11:19:29",
+        "archivo_wav": null,
+        "latitud": -2.21873,
+        "longitud": -79.91158,
+        "velocidad_kmh": 16
+      },
+      {
+        "fecha_hora": "2026-11-27T11:19:50",
+        "archivo_wav": null,
+        "latitud": -2.21873,
+        "longitud": -79.91158,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:20:11",
+        "archivo_wav": null,
+        "latitud": -2.21874,
+        "longitud": -79.91131,
+        "velocidad_kmh": 24
+      },
+      {
+        "fecha_hora": "2026-11-27T11:20:32",
+        "archivo_wav": null,
+        "latitud": -2.21896,
+        "longitud": -79.90963,
+        "velocidad_kmh": 9
+      },
+      {
+        "fecha_hora": "2026-11-27T11:20:53",
+        "archivo_wav": null,
+        "latitud": -2.21896,
+        "longitud": -79.90963,
+        "velocidad_kmh": 24
+      },
+      {
+        "fecha_hora": "2026-11-27T11:21:14",
+        "archivo_wav": null,
+        "latitud": -2.21907,
+        "longitud": -79.90873,
+        "velocidad_kmh": 7
+      },
+      {
+        "fecha_hora": "2026-11-27T11:21:35",
+        "archivo_wav": null,
+        "latitud": -2.21918,
+        "longitud": -79.9075,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:21:56",
+        "archivo_wav": null,
+        "latitud": -2.21917,
+        "longitud": -79.9075,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:22:17",
+        "archivo_wav": null,
+        "latitud": -2.21917,
+        "longitud": -79.9075,
+        "velocidad_kmh": 18
+      },
+      {
+        "fecha_hora": "2026-11-27T11:22:38",
+        "archivo_wav": null,
+        "latitud": -2.21825,
+        "longitud": -79.90675,
+        "velocidad_kmh": 50
+      },
+      {
+        "fecha_hora": "2026-11-27T11:22:59",
+        "archivo_wav": null,
+        "latitud": -2.21583,
+        "longitud": -79.90597,
+        "velocidad_kmh": 7
+      },
+      {
+        "fecha_hora": "2026-11-27T11:23:20",
+        "archivo_wav": null,
+        "latitud": -2.21583,
+        "longitud": -79.90597,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:23:41",
+        "archivo_wav": null,
+        "latitud": -2.21575,
+        "longitud": -79.90593,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:24:02",
+        "archivo_wav": null,
+        "latitud": -2.21544,
+        "longitud": -79.90582,
+        "velocidad_kmh": 27
+      },
+      {
+        "fecha_hora": "2026-11-27T11:24:23",
+        "archivo_wav": null,
+        "latitud": -2.21544,
+        "longitud": -79.90582,
+        "velocidad_kmh": 24
+      },
+      {
+        "fecha_hora": "2026-11-27T11:24:44",
+        "archivo_wav": null,
+        "latitud": -2.21323,
+        "longitud": -79.90513,
+        "velocidad_kmh": 22
+      },
+      {
+        "fecha_hora": "2026-11-27T11:25:05",
+        "archivo_wav": null,
+        "latitud": -2.21133,
+        "longitud": -79.90454,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:25:26",
+        "archivo_wav": null,
+        "latitud": -2.21086,
+        "longitud": -79.90435,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T11:25:47",
+        "archivo_wav": null,
+        "latitud": -2.21086,
+        "longitud": -79.90435,
+        "velocidad_kmh": 31
+      },
+      {
+        "fecha_hora": "2026-11-27T11:26:08",
+        "archivo_wav": null,
+        "latitud": -2.20873,
+        "longitud": -79.90371,
+        "velocidad_kmh": 40
+      },
+      {
+        "fecha_hora": "2026-11-27T11:26:29",
+        "archivo_wav": null,
+        "latitud": -2.20636,
+        "longitud": -79.90297,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:26:50",
+        "archivo_wav": null,
+        "latitud": -2.20636,
+        "longitud": -79.90297,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:27:11",
+        "archivo_wav": null,
+        "latitud": -2.20636,
+        "longitud": -79.90299,
+        "velocidad_kmh": 12
+      },
+      {
+        "fecha_hora": "2026-11-27T11:27:32",
+        "archivo_wav": null,
+        "latitud": -2.20629,
+        "longitud": -79.90238,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:27:53",
+        "archivo_wav": null,
+        "latitud": -2.20629,
+        "longitud": -79.90238,
+        "velocidad_kmh": 11
+      },
+      {
+        "fecha_hora": "2026-11-27T11:28:14",
+        "archivo_wav": null,
+        "latitud": -2.2063,
+        "longitud": -79.90225,
+        "velocidad_kmh": 37
+      },
+      {
+        "fecha_hora": "2026-11-27T11:28:35",
+        "archivo_wav": null,
+        "latitud": -2.20685,
+        "longitud": -79.90043,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:28:56",
+        "archivo_wav": null,
+        "latitud": -2.20705,
+        "longitud": -79.89973,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T11:29:17",
+        "archivo_wav": null,
+        "latitud": -2.20705,
+        "longitud": -79.89973,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:29:38",
+        "archivo_wav": null,
+        "latitud": -2.20716,
+        "longitud": -79.8994,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:29:59",
+        "archivo_wav": null,
+        "latitud": -2.20734,
+        "longitud": -79.89878,
+        "velocidad_kmh": 20
+      },
+      {
+        "fecha_hora": "2026-11-27T11:30:20",
+        "archivo_wav": null,
+        "latitud": -2.20734,
+        "longitud": -79.89878,
+        "velocidad_kmh": 1
+      },
+      {
+        "fecha_hora": "2026-11-27T11:30:41",
+        "archivo_wav": null,
+        "latitud": -2.20763,
+        "longitud": -79.89767,
+        "velocidad_kmh": 14
+      },
+      {
+        "fecha_hora": "2026-11-27T11:31:02",
+        "archivo_wav": null,
+        "latitud": -2.20791,
+        "longitud": -79.89679,
+        "velocidad_kmh": 22
+      },
+      {
+        "fecha_hora": "2026-11-27T11:31:23",
+        "archivo_wav": null,
+        "latitud": -2.20791,
+        "longitud": -79.89679,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:31:44",
+        "archivo_wav": null,
+        "latitud": -2.20811,
+        "longitud": -79.89621,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:32:05",
+        "archivo_wav": null,
+        "latitud": -2.20825,
+        "longitud": -79.89571,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:32:26",
+        "archivo_wav": null,
+        "latitud": -2.20834,
+        "longitud": -79.8954,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:32:47",
+        "archivo_wav": null,
+        "latitud": -2.20834,
+        "longitud": -79.8954,
+        "velocidad_kmh": 29
+      },
+      {
+        "fecha_hora": "2026-11-27T11:33:08",
+        "archivo_wav": null,
+        "latitud": -2.20863,
+        "longitud": -79.89425,
+        "velocidad_kmh": 7
+      },
+      {
+        "fecha_hora": "2026-11-27T11:33:29",
+        "archivo_wav": null,
+        "latitud": -2.20894,
+        "longitud": -79.89315,
+        "velocidad_kmh": 22
+      },
+      {
+        "fecha_hora": "2026-11-27T11:33:50",
+        "archivo_wav": null,
+        "latitud": -2.20894,
+        "longitud": -79.89315,
+        "velocidad_kmh": 14
+      },
+      {
+        "fecha_hora": "2026-11-27T11:34:11",
+        "archivo_wav": null,
+        "latitud": -2.20933,
+        "longitud": -79.89163,
+        "velocidad_kmh": 11
+      },
+      {
+        "fecha_hora": "2026-11-27T11:34:32",
+        "archivo_wav": null,
+        "latitud": -2.20889,
+        "longitud": -79.89086,
+        "velocidad_kmh": 1
+      },
+      {
+        "fecha_hora": "2026-11-27T11:34:53",
+        "archivo_wav": null,
+        "latitud": -2.20889,
+        "longitud": -79.89086,
+        "velocidad_kmh": 12
+      },
+      {
+        "fecha_hora": "2026-11-27T11:35:14",
+        "archivo_wav": null,
+        "latitud": -2.20865,
+        "longitud": -79.89083,
+        "velocidad_kmh": 12
+      },
+      {
+        "fecha_hora": "2026-11-27T11:35:35",
+        "archivo_wav": null,
+        "latitud": -2.20834,
+        "longitud": -79.89006,
+        "velocidad_kmh": 27
+      },
+      {
+        "fecha_hora": "2026-11-27T11:35:56",
+        "archivo_wav": null,
+        "latitud": -2.20853,
+        "longitud": -79.88943,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T11:36:17",
+        "archivo_wav": null,
+        "latitud": -2.20853,
+        "longitud": -79.88943,
+        "velocidad_kmh": 22
+      },
+      {
+        "fecha_hora": "2026-11-27T11:36:38",
+        "archivo_wav": null,
+        "latitud": -2.20723,
+        "longitud": -79.88875,
+        "velocidad_kmh": 48
+      },
+      {
+        "fecha_hora": "2026-11-27T11:36:59",
+        "archivo_wav": null,
+        "latitud": -2.20381,
+        "longitud": -79.888,
+        "velocidad_kmh": 11
+      },
+      {
+        "fecha_hora": "2026-11-27T11:37:20",
+        "archivo_wav": null,
+        "latitud": -2.20381,
+        "longitud": -79.888,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:37:41",
+        "archivo_wav": null,
+        "latitud": -2.20384,
+        "longitud": -79.88773,
+        "velocidad_kmh": 27
+      },
+      {
+        "fecha_hora": "2026-11-27T11:38:02",
+        "archivo_wav": null,
+        "latitud": -2.2043,
+        "longitud": -79.88614,
+        "velocidad_kmh": 12
+      },
+      {
+        "fecha_hora": "2026-11-27T11:38:23",
+        "archivo_wav": null,
+        "latitud": -2.2043,
+        "longitud": -79.88614,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:38:44",
+        "archivo_wav": null,
+        "latitud": -2.20395,
+        "longitud": -79.88581,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:39:05",
+        "archivo_wav": null,
+        "latitud": -2.20375,
+        "longitud": -79.88575,
+        "velocidad_kmh": 7
+      },
+      {
+        "fecha_hora": "2026-11-27T11:39:26",
+        "archivo_wav": null,
+        "latitud": -2.20318,
+        "longitud": -79.88567,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T11:39:47",
+        "archivo_wav": null,
+        "latitud": -2.20318,
+        "longitud": -79.88567,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:40:08",
+        "archivo_wav": null,
+        "latitud": -2.20317,
+        "longitud": -79.88566,
+        "velocidad_kmh": 11
+      },
+      {
+        "fecha_hora": "2026-11-27T11:40:29",
+        "archivo_wav": null,
+        "latitud": -2.20282,
+        "longitud": -79.88558,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:40:50",
+        "archivo_wav": null,
+        "latitud": -2.20282,
+        "longitud": -79.88558,
+        "velocidad_kmh": 12
+      },
+      {
+        "fecha_hora": "2026-11-27T11:41:11",
+        "archivo_wav": null,
+        "latitud": -2.20236,
+        "longitud": -79.88543,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:41:32",
+        "archivo_wav": null,
+        "latitud": -2.20214,
+        "longitud": -79.88537,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:41:53",
+        "archivo_wav": null,
+        "latitud": -2.20214,
+        "longitud": -79.88537,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:42:14",
+        "archivo_wav": null,
+        "latitud": -2.20215,
+        "longitud": -79.88537,
+        "velocidad_kmh": 7
+      },
+      {
+        "fecha_hora": "2026-11-27T11:42:35",
+        "archivo_wav": null,
+        "latitud": -2.2011,
+        "longitud": -79.88511,
+        "velocidad_kmh": 33
+      },
+      {
+        "fecha_hora": "2026-11-27T11:42:56",
+        "archivo_wav": null,
+        "latitud": -2.19799,
+        "longitud": -79.88434,
+        "velocidad_kmh": 48
+      },
+      {
+        "fecha_hora": "2026-11-27T11:43:17",
+        "archivo_wav": null,
+        "latitud": -2.19799,
+        "longitud": -79.88434,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:43:38",
+        "archivo_wav": null,
+        "latitud": -2.19676,
+        "longitud": -79.88407,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:44:00",
+        "archivo_wav": null,
+        "latitud": -2.19666,
+        "longitud": -79.8839,
+        "velocidad_kmh": 20
+      },
+      {
+        "fecha_hora": "2026-11-27T11:44:20",
+        "archivo_wav": null,
+        "latitud": -2.19666,
+        "longitud": -79.8839,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:44:41",
+        "archivo_wav": null,
+        "latitud": -2.19683,
+        "longitud": -79.8835,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:45:03",
+        "archivo_wav": null,
+        "latitud": -2.1969,
+        "longitud": -79.88305,
+        "velocidad_kmh": 20
+      },
+      {
+        "fecha_hora": "2026-11-27T11:45:23",
+        "archivo_wav": null,
+        "latitud": -2.1969,
+        "longitud": -79.88305,
+        "velocidad_kmh": 11
+      },
+      {
+        "fecha_hora": "2026-11-27T11:45:44",
+        "archivo_wav": null,
+        "latitud": -2.19716,
+        "longitud": -79.88211,
+        "velocidad_kmh": 12
+      },
+      {
+        "fecha_hora": "2026-11-27T11:46:05",
+        "archivo_wav": null,
+        "latitud": -2.19728,
+        "longitud": -79.881,
+        "velocidad_kmh": 31
+      },
+      {
+        "fecha_hora": "2026-11-27T11:46:26",
+        "archivo_wav": null,
+        "latitud": -2.19593,
+        "longitud": -79.88064,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T11:46:47",
+        "archivo_wav": null,
+        "latitud": -2.19593,
+        "longitud": -79.88064,
+        "velocidad_kmh": 7
+      },
+      {
+        "fecha_hora": "2026-11-27T11:47:08",
+        "archivo_wav": null,
+        "latitud": -2.19488,
+        "longitud": -79.88039,
+        "velocidad_kmh": 27
+      },
+      {
+        "fecha_hora": "2026-11-27T11:47:29",
+        "archivo_wav": null,
+        "latitud": -2.19262,
+        "longitud": -79.8797,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T11:47:50",
+        "archivo_wav": null,
+        "latitud": -2.19262,
+        "longitud": -79.8797,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:48:11",
+        "archivo_wav": null,
+        "latitud": -2.19254,
+        "longitud": -79.87968,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:48:32",
+        "archivo_wav": null,
+        "latitud": -2.19237,
+        "longitud": -79.87964,
+        "velocidad_kmh": 29
+      },
+      {
+        "fecha_hora": "2026-11-27T11:48:53",
+        "archivo_wav": null,
+        "latitud": -2.19237,
+        "longitud": -79.87964,
+        "velocidad_kmh": 20
+      },
+      {
+        "fecha_hora": "2026-11-27T11:49:14",
+        "archivo_wav": null,
+        "latitud": -2.19084,
+        "longitud": -79.87921,
+        "velocidad_kmh": 7
+      },
+      {
+        "fecha_hora": "2026-11-27T11:49:35",
+        "archivo_wav": null,
+        "latitud": -2.18942,
+        "longitud": -79.8793,
+        "velocidad_kmh": 24
+      },
+      {
+        "fecha_hora": "2026-11-27T11:49:56",
+        "archivo_wav": null,
+        "latitud": -2.18901,
+        "longitud": -79.88018,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T11:50:17",
+        "archivo_wav": null,
+        "latitud": -2.18901,
+        "longitud": -79.88018,
+        "velocidad_kmh": 12
+      },
+      {
+        "fecha_hora": "2026-11-27T11:50:38",
+        "archivo_wav": null,
+        "latitud": -2.18873,
+        "longitud": -79.88127,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:50:59",
+        "archivo_wav": null,
+        "latitud": -2.18868,
+        "longitud": -79.88155,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:51:20",
+        "archivo_wav": null,
+        "latitud": -2.18868,
+        "longitud": -79.88155,
+        "velocidad_kmh": 1
+      },
+      {
+        "fecha_hora": "2026-11-27T11:51:41",
+        "archivo_wav": null,
+        "latitud": -2.18861,
+        "longitud": -79.88183,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:52:02",
+        "archivo_wav": null,
+        "latitud": -2.1886,
+        "longitud": -79.88192,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:52:23",
+        "archivo_wav": null,
+        "latitud": -2.1886,
+        "longitud": -79.88192,
+        "velocidad_kmh": 11
+      },
+      {
+        "fecha_hora": "2026-11-27T11:52:44",
+        "archivo_wav": null,
+        "latitud": -2.18859,
+        "longitud": -79.88216,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:53:05",
+        "archivo_wav": null,
+        "latitud": -2.18846,
+        "longitud": -79.88253,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:53:26",
+        "archivo_wav": null,
+        "latitud": -2.18832,
+        "longitud": -79.88305,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T11:53:47",
+        "archivo_wav": null,
+        "latitud": -2.18832,
+        "longitud": -79.88305,
+        "velocidad_kmh": 31
+      },
+      {
+        "fecha_hora": "2026-11-27T11:54:08",
+        "archivo_wav": null,
+        "latitud": -2.18797,
+        "longitud": -79.88514,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:54:29",
+        "archivo_wav": null,
+        "latitud": -2.18789,
+        "longitud": -79.88579,
+        "velocidad_kmh": 12
+      },
+      {
+        "fecha_hora": "2026-11-27T11:54:50",
+        "archivo_wav": null,
+        "latitud": -2.18789,
+        "longitud": -79.88579,
+        "velocidad_kmh": 18
+      },
+      {
+        "fecha_hora": "2026-11-27T11:55:11",
+        "archivo_wav": null,
+        "latitud": -2.18816,
+        "longitud": -79.88662,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:55:32",
+        "archivo_wav": null,
+        "latitud": -2.18841,
+        "longitud": -79.88665,
+        "velocidad_kmh": 27
+      },
+      {
+        "fecha_hora": "2026-11-27T11:55:53",
+        "archivo_wav": null,
+        "latitud": -2.18841,
+        "longitud": -79.88665,
+        "velocidad_kmh": 22
+      },
+      {
+        "fecha_hora": "2026-11-27T11:56:14",
+        "archivo_wav": null,
+        "latitud": -2.19051,
+        "longitud": -79.88691,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:56:35",
+        "archivo_wav": null,
+        "latitud": -2.1907,
+        "longitud": -79.88694,
+        "velocidad_kmh": 3
+      },
+      {
+        "fecha_hora": "2026-11-27T11:56:56",
+        "archivo_wav": null,
+        "latitud": -2.19137,
+        "longitud": -79.88705,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T11:57:17",
+        "archivo_wav": null,
+        "latitud": -2.19137,
+        "longitud": -79.88705,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:57:38",
+        "archivo_wav": null,
+        "latitud": -2.19147,
+        "longitud": -79.88709,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:57:59",
+        "archivo_wav": null,
+        "latitud": -2.19151,
+        "longitud": -79.88708,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T11:58:20",
+        "archivo_wav": null,
+        "latitud": -2.19151,
+        "longitud": -79.88708,
+        "velocidad_kmh": 11
+      },
+      {
+        "fecha_hora": "2026-11-27T11:58:41",
+        "archivo_wav": null,
+        "latitud": -2.19169,
+        "longitud": -79.8877,
+        "velocidad_kmh": 14
+      },
+      {
+        "fecha_hora": "2026-11-27T11:59:02",
+        "archivo_wav": null,
+        "latitud": -2.19237,
+        "longitud": -79.88804,
+        "velocidad_kmh": 12
+      },
+      {
+        "fecha_hora": "2026-11-27T11:59:23",
+        "archivo_wav": null,
+        "latitud": -2.19237,
+        "longitud": -79.88804,
+        "velocidad_kmh": 5
+      },
+      {
+        "fecha_hora": "2026-11-27T11:59:44",
+        "archivo_wav": null,
+        "latitud": -2.19289,
+        "longitud": -79.8881,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:00:05",
+        "archivo_wav": null,
+        "latitud": -2.19311,
+        "longitud": -79.88806,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:00:26",
+        "archivo_wav": null,
+        "latitud": -2.19321,
+        "longitud": -79.88801,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T12:00:47",
+        "archivo_wav": null,
+        "latitud": -2.19321,
+        "longitud": -79.88801,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:01:08",
+        "archivo_wav": null,
+        "latitud": -2.19339,
+        "longitud": -79.8881,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:01:29",
+        "archivo_wav": null,
+        "latitud": -2.19339,
+        "longitud": -79.8881,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:01:50",
+        "archivo_wav": null,
+        "latitud": -2.19339,
+        "longitud": -79.8881,
+        "velocidad_kmh": 7
+      },
+      {
+        "fecha_hora": "2026-11-27T12:02:11",
+        "archivo_wav": null,
+        "latitud": -2.19383,
+        "longitud": -79.88819,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:02:32",
+        "archivo_wav": null,
+        "latitud": -2.19385,
+        "longitud": -79.88819,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:02:53",
+        "archivo_wav": null,
+        "latitud": -2.19385,
+        "longitud": -79.88819,
+        "velocidad_kmh": 5
+      },
+      {
+        "fecha_hora": "2026-11-27T12:03:14",
+        "archivo_wav": null,
+        "latitud": -2.19412,
+        "longitud": -79.88825,
+        "velocidad_kmh": 7
+      },
+      {
+        "fecha_hora": "2026-11-27T12:03:35",
+        "archivo_wav": null,
+        "latitud": -2.19457,
+        "longitud": -79.8883,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:03:56",
+        "archivo_wav": null,
+        "latitud": -2.19457,
+        "longitud": -79.8883,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T12:04:17",
+        "archivo_wav": null,
+        "latitud": -2.19457,
+        "longitud": -79.8883,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:04:38",
+        "archivo_wav": null,
+        "latitud": -2.19477,
+        "longitud": -79.88831,
+        "velocidad_kmh": 11
+      },
+      {
+        "fecha_hora": "2026-11-27T12:04:59",
+        "archivo_wav": null,
+        "latitud": -2.19585,
+        "longitud": -79.88843,
+        "velocidad_kmh": 16
+      },
+      {
+        "fecha_hora": "2026-11-27T12:05:20",
+        "archivo_wav": null,
+        "latitud": -2.19585,
+        "longitud": -79.88843,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:05:41",
+        "archivo_wav": null,
+        "latitud": -2.19631,
+        "longitud": -79.88852,
+        "velocidad_kmh": 20
+      },
+      {
+        "fecha_hora": "2026-11-27T12:06:02",
+        "archivo_wav": null,
+        "latitud": -2.19669,
+        "longitud": -79.88852,
+        "velocidad_kmh": 14
+      },
+      {
+        "fecha_hora": "2026-11-27T12:06:23",
+        "archivo_wav": null,
+        "latitud": -2.19669,
+        "longitud": -79.88852,
+        "velocidad_kmh": 24
+      },
+      {
+        "fecha_hora": "2026-11-27T12:06:44",
+        "archivo_wav": null,
+        "latitud": -2.19817,
+        "longitud": -79.88868,
+        "velocidad_kmh": 11
+      },
+      {
+        "fecha_hora": "2026-11-27T12:07:05",
+        "archivo_wav": null,
+        "latitud": -2.19909,
+        "longitud": -79.88882,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:07:26",
+        "archivo_wav": null,
+        "latitud": -2.20021,
+        "longitud": -79.88897,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T12:07:47",
+        "archivo_wav": null,
+        "latitud": -2.20021,
+        "longitud": -79.88897,
+        "velocidad_kmh": 18
+      },
+      {
+        "fecha_hora": "2026-11-27T12:08:08",
+        "archivo_wav": null,
+        "latitud": -2.20185,
+        "longitud": -79.88918,
+        "velocidad_kmh": 20
+      },
+      {
+        "fecha_hora": "2026-11-27T12:08:29",
+        "archivo_wav": null,
+        "latitud": -2.2038,
+        "longitud": -79.88941,
+        "velocidad_kmh": 25
+      },
+      {
+        "fecha_hora": "2026-11-27T12:08:50",
+        "archivo_wav": null,
+        "latitud": -2.2038,
+        "longitud": -79.88941,
+        "velocidad_kmh": 22
+      },
+      {
+        "fecha_hora": "2026-11-27T12:09:11",
+        "archivo_wav": null,
+        "latitud": -2.20522,
+        "longitud": -79.88964,
+        "velocidad_kmh": 11
+      },
+      {
+        "fecha_hora": "2026-11-27T12:09:32",
+        "archivo_wav": null,
+        "latitud": -2.20714,
+        "longitud": -79.88985,
+        "velocidad_kmh": 14
+      },
+      {
+        "fecha_hora": "2026-11-27T12:09:53",
+        "archivo_wav": null,
+        "latitud": -2.20714,
+        "longitud": -79.88985,
+        "velocidad_kmh": 7
+      },
+      {
+        "fecha_hora": "2026-11-27T12:10:14",
+        "archivo_wav": null,
+        "latitud": -2.20879,
+        "longitud": -79.89008,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:10:35",
+        "archivo_wav": null,
+        "latitud": -2.20902,
+        "longitud": -79.8901,
+        "velocidad_kmh": 9
+      },
+      {
+        "fecha_hora": "2026-11-27T12:10:56",
+        "archivo_wav": null,
+        "latitud": -2.20868,
+        "longitud": -79.8914,
+        "velocidad_kmh": 25
+      },
+      {
+        "fecha_hora": "2026-11-27T12:11:17",
+        "archivo_wav": null,
+        "latitud": -2.20868,
+        "longitud": -79.8914,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:11:38",
+        "archivo_wav": null,
+        "latitud": -2.20842,
+        "longitud": -79.89238,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:11:59",
+        "archivo_wav": null,
+        "latitud": -2.2083,
+        "longitud": -79.89275,
+        "velocidad_kmh": 24
+      },
+      {
+        "fecha_hora": "2026-11-27T12:12:20",
+        "archivo_wav": null,
+        "latitud": -2.2083,
+        "longitud": -79.89275,
+        "velocidad_kmh": 38
+      },
+      {
+        "fecha_hora": "2026-11-27T12:12:41",
+        "archivo_wav": null,
+        "latitud": -2.20771,
+        "longitud": -79.89466,
+        "velocidad_kmh": 40
+      },
+      {
+        "fecha_hora": "2026-11-27T12:13:02",
+        "archivo_wav": null,
+        "latitud": -2.20708,
+        "longitud": -79.89668,
+        "velocidad_kmh": 33
+      },
+      {
+        "fecha_hora": "2026-11-27T12:13:23",
+        "archivo_wav": null,
+        "latitud": -2.20708,
+        "longitud": -79.89668,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:13:44",
+        "archivo_wav": null,
+        "latitud": -2.20676,
+        "longitud": -79.89792,
+        "velocidad_kmh": 14
+      },
+      {
+        "fecha_hora": "2026-11-27T12:14:05",
+        "archivo_wav": null,
+        "latitud": -2.20613,
+        "longitud": -79.89853,
+        "velocidad_kmh": 5
+      },
+      {
+        "fecha_hora": "2026-11-27T12:14:26",
+        "archivo_wav": null,
+        "latitud": -2.20611,
+        "longitud": -79.89882,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T12:14:47",
+        "archivo_wav": null,
+        "latitud": -2.20611,
+        "longitud": -79.89882,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:15:08",
+        "archivo_wav": null,
+        "latitud": -2.20611,
+        "longitud": -79.89887,
+        "velocidad_kmh": 35
+      },
+      {
+        "fecha_hora": "2026-11-27T12:15:29",
+        "archivo_wav": null,
+        "latitud": -2.20577,
+        "longitud": -79.89995,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T12:15:50",
+        "archivo_wav": null,
+        "latitud": -2.20577,
+        "longitud": -79.89995,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:16:11",
+        "archivo_wav": null,
+        "latitud": -2.20576,
+        "longitud": -79.89994,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:16:32",
+        "archivo_wav": null,
+        "latitud": -2.20575,
+        "longitud": -79.89994,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:16:53",
+        "archivo_wav": null,
+        "latitud": -2.20575,
+        "longitud": -79.89994,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:17:14",
+        "archivo_wav": null,
+        "latitud": -2.20574,
+        "longitud": -79.89994,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:17:35",
+        "archivo_wav": null,
+        "latitud": -2.20573,
+        "longitud": -79.89994,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:17:56",
+        "archivo_wav": null,
+        "latitud": -2.20573,
+        "longitud": -79.89994,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T12:18:17",
+        "archivo_wav": null,
+        "latitud": -2.20573,
+        "longitud": -79.89994,
+        "velocidad_kmh": 38
+      },
+      {
+        "fecha_hora": "2026-11-27T12:17:26",
+        "archivo_wav": null,
+        "latitud": -2.20518,
+        "longitud": -79.90208,
+        "velocidad_kmh": 5
+      },
+      {
+        "fecha_hora": "2026-11-27T12:17:47",
+        "archivo_wav": null,
+        "latitud": -2.20527,
+        "longitud": -79.90263,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:18:08",
+        "archivo_wav": null,
+        "latitud": -2.20555,
+        "longitud": -79.90267,
+        "velocidad_kmh": 35
+      },
+      {
+        "fecha_hora": "2026-11-27T12:18:29",
+        "archivo_wav": null,
+        "latitud": -2.20555,
+        "longitud": -79.90267,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:18:50",
+        "archivo_wav": null,
+        "latitud": -2.2065,
+        "longitud": -79.90295,
+        "velocidad_kmh": 11
+      },
+      {
+        "fecha_hora": "2026-11-27T12:19:11",
+        "archivo_wav": null,
+        "latitud": -2.20835,
+        "longitud": -79.9036,
+        "velocidad_kmh": 44
+      },
+      {
+        "fecha_hora": "2026-11-27T12:19:32",
+        "archivo_wav": null,
+        "latitud": -2.20835,
+        "longitud": -79.9036,
+        "velocidad_kmh": 35
+      },
+      {
+        "fecha_hora": "2026-11-27T12:19:53",
+        "archivo_wav": null,
+        "latitud": -2.2105,
+        "longitud": -79.90427,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:20:14",
+        "archivo_wav": null,
+        "latitud": -2.21084,
+        "longitud": -79.90433,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:20:35",
+        "archivo_wav": null,
+        "latitud": -2.21087,
+        "longitud": -79.90435,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T12:20:56",
+        "archivo_wav": null,
+        "latitud": -2.21087,
+        "longitud": -79.90435,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:21:17",
+        "archivo_wav": null,
+        "latitud": -2.21212,
+        "longitud": -79.90478,
+        "velocidad_kmh": 25
+      },
+      {
+        "fecha_hora": "2026-11-27T12:21:38",
+        "archivo_wav": null,
+        "latitud": -2.21429,
+        "longitud": -79.90544,
+        "velocidad_kmh": 22
+      },
+      {
+        "fecha_hora": "2026-11-27T12:21:59",
+        "archivo_wav": null,
+        "latitud": -2.21429,
+        "longitud": -79.90544,
+        "velocidad_kmh": 1
+      },
+      {
+        "fecha_hora": "2026-11-27T12:22:20",
+        "archivo_wav": null,
+        "latitud": -2.21544,
+        "longitud": -79.90582,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:22:41",
+        "archivo_wav": null,
+        "latitud": -2.21659,
+        "longitud": -79.90618,
+        "velocidad_kmh": 42
+      },
+      {
+        "fecha_hora": "2026-11-27T12:23:02",
+        "archivo_wav": null,
+        "latitud": -2.21659,
+        "longitud": -79.90618,
+        "velocidad_kmh": 46
+      },
+      {
+        "fecha_hora": "2026-11-27T12:23:23",
+        "archivo_wav": null,
+        "latitud": -2.21902,
+        "longitud": -79.907,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:23:44",
+        "archivo_wav": null,
+        "latitud": -2.21916,
+        "longitud": -79.90736,
+        "velocidad_kmh": 40
+      },
+      {
+        "fecha_hora": "2026-11-27T12:24:05",
+        "archivo_wav": null,
+        "latitud": -2.21892,
+        "longitud": -79.90937,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T12:24:26",
+        "archivo_wav": null,
+        "latitud": -2.21892,
+        "longitud": -79.90937,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:24:47",
+        "archivo_wav": null,
+        "latitud": -2.21886,
+        "longitud": -79.90974,
+        "velocidad_kmh": 29
+      },
+      {
+        "fecha_hora": "2026-11-27T12:25:08",
+        "archivo_wav": null,
+        "latitud": -2.21865,
+        "longitud": -79.91171,
+        "velocidad_kmh": 37
+      },
+      {
+        "fecha_hora": "2026-11-27T12:25:29",
+        "archivo_wav": null,
+        "latitud": -2.21865,
+        "longitud": -79.91171,
+        "velocidad_kmh": 1
+      },
+      {
+        "fecha_hora": "2026-11-27T12:25:50",
+        "archivo_wav": null,
+        "latitud": -2.21849,
+        "longitud": -79.91334,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:26:11",
+        "archivo_wav": null,
+        "latitud": -2.2184,
+        "longitud": -79.91379,
+        "velocidad_kmh": 25
+      },
+      {
+        "fecha_hora": "2026-11-27T12:26:32",
+        "archivo_wav": null,
+        "latitud": -2.2184,
+        "longitud": -79.91379,
+        "velocidad_kmh": 42
+      },
+      {
+        "fecha_hora": "2026-11-27T12:26:53",
+        "archivo_wav": null,
+        "latitud": -2.21892,
+        "longitud": -79.91619,
+        "velocidad_kmh": 3
+      },
+      {
+        "fecha_hora": "2026-11-27T12:27:14",
+        "archivo_wav": null,
+        "latitud": -2.21877,
+        "longitud": -79.91732,
+        "velocidad_kmh": 3
+      },
+      {
+        "fecha_hora": "2026-11-27T12:27:35",
+        "archivo_wav": null,
+        "latitud": -2.21927,
+        "longitud": -79.91772,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:27:56",
+        "archivo_wav": null,
+        "latitud": -2.21927,
+        "longitud": -79.91772,
+        "velocidad_kmh": 12
+      },
+      {
+        "fecha_hora": "2026-11-27T12:28:17",
+        "archivo_wav": null,
+        "latitud": -2.21954,
+        "longitud": -79.91797,
+        "velocidad_kmh": 27
+      },
+      {
+        "fecha_hora": "2026-11-27T12:28:38",
+        "archivo_wav": null,
+        "latitud": -2.22035,
+        "longitud": -79.91864,
+        "velocidad_kmh": 25
+      },
+      {
+        "fecha_hora": "2026-11-27T12:28:59",
+        "archivo_wav": null,
+        "latitud": -2.22035,
+        "longitud": -79.91864,
+        "velocidad_kmh": 31
+      },
+      {
+        "fecha_hora": "2026-11-27T12:29:20",
+        "archivo_wav": null,
+        "latitud": -2.2213,
+        "longitud": -79.91944,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:29:41",
+        "archivo_wav": null,
+        "latitud": -2.22174,
+        "longitud": -79.9191,
+        "velocidad_kmh": 22
+      },
+      {
+        "fecha_hora": "2026-11-27T12:30:02",
+        "archivo_wav": null,
+        "latitud": -2.22174,
+        "longitud": -79.9191,
+        "velocidad_kmh": 9
+      },
+      {
+        "fecha_hora": "2026-11-27T12:30:23",
+        "archivo_wav": null,
+        "latitud": -2.22221,
+        "longitud": -79.91993,
+        "velocidad_kmh": 25
+      },
+      {
+        "fecha_hora": "2026-11-27T12:30:44",
+        "archivo_wav": null,
+        "latitud": -2.22146,
+        "longitud": -79.92161,
+        "velocidad_kmh": 11
+      },
+      {
+        "fecha_hora": "2026-11-27T12:31:05",
+        "archivo_wav": null,
+        "latitud": -2.22074,
+        "longitud": -79.92281,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T12:31:26",
+        "archivo_wav": null,
+        "latitud": -2.22074,
+        "longitud": -79.92281,
+        "velocidad_kmh": 29
+      },
+      {
+        "fecha_hora": "2026-11-27T12:31:47",
+        "archivo_wav": null,
+        "latitud": -2.21978,
+        "longitud": -79.92416,
+        "velocidad_kmh": 22
+      },
+      {
+        "fecha_hora": "2026-11-27T12:32:08",
+        "archivo_wav": null,
+        "latitud": -2.21936,
+        "longitud": -79.92478,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T12:32:29",
+        "archivo_wav": null,
+        "latitud": -2.21936,
+        "longitud": -79.92478,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:32:50",
+        "archivo_wav": null,
+        "latitud": -2.21935,
+        "longitud": -79.92478,
+        "velocidad_kmh": 0
+      },
+      {
+        "fecha_hora": "2026-11-27T12:33:11",
+        "archivo_wav": null,
+        "latitud": -2.21934,
+        "longitud": -79.92482,
+        "velocidad_kmh": 11
+      },
+      {
+        "fecha_hora": "2026-11-27T12:33:32",
+        "archivo_wav": null,
+        "latitud": -2.21934,
+        "longitud": -79.92482,
+        "velocidad_kmh": 3
+      },
+      {
+        "fecha_hora": "2026-11-27T12:33:53",
+        "archivo_wav": null,
+        "latitud": -2.21807,
+        "longitud": -79.92409,
+        "velocidad_kmh": 20
+      },
+      {
+        "fecha_hora": "2026-11-27T12:34:14",
+        "archivo_wav": null,
+        "latitud": -2.21733,
+        "longitud": -79.92329,
+        "velocidad_kmh": 3
+      },
+      {
+        "fecha_hora": "2026-11-27T12:34:35",
+        "archivo_wav": null,
+        "latitud": -2.21739,
+        "longitud": -79.92272,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T12:34:56",
+        "archivo_wav": null,
+        "latitud": -2.21739,
+        "longitud": -79.92272,
+        "velocidad_kmh": 9
+      },
+      {
+        "fecha_hora": "2026-11-27T12:35:17",
+        "archivo_wav": null,
+        "latitud": -2.21669,
+        "longitud": -79.923,
+        "velocidad_kmh": 4
+      },
+      {
+        "fecha_hora": "2026-11-27T12:35:38",
+        "archivo_wav": null,
+        "latitud": -2.21695,
+        "longitud": -79.92347,
+        "velocidad_kmh": 4
+      }
+    ]
+  },
+  "contador_pasajeros_y_puertas": {
+    "camaras_cantidad": 4,
+    "detalle_por_camara": {
+      "camara_1": {
+        "in": 0,
+        "out": 0
+      },
+      "camara_2": {
+        "in": 0,
+        "out": 0
+      },
+      "camara_3": {
+        "in": 0,
+        "out": 0
+      },
+      "camara_4": {
+        "in": 0,
+        "out": 0
+      }
+    },
+    "estado_sensores_camara": {
+      "camara_1": "DESCONOCIDO",
+      "camara_2": "DESCONOCIDO",
+      "camara_3": "DESCONOCIDO",
+      "camara_4": "DESCONOCIDO"
+    },
+    "ultimo_envio_on": 0,
+    "ultimo_envio_off": 0,
+    "passenger_count_a_bordo": 0,
+    "last_pax_count_reset": null,
+    "eventos_reinicio": [
+      {
+        "fecha_hora": "2026-11-27T12:35:46",
+        "detalle": "[26/11/27-12:35:46.466][DLPassengerCounterProducer][T][thread 24129][ResetCameraCounters] Ya se reiniciaron los contadores el dia de la fecha"
+      },
+      {
+        "fecha_hora": "2026-11-27T12:35:46",
+        "detalle": "[26/11/27-12:35:46.466][DLPassengerCounterProducer][T][thread 24129][ResetCameraCounters] currentDate 330126 ; lastReset 330126"
+      }
+    ],
+    "bus_type_id": null,
+    "bus_type_desc": null,
+    "puertas_configuradas": {},
+    "telemetria_apertura_cierre_disponible": false,
+    "estado_puertas": null,
+    "capacidad_configurada_log": null,
+    "capacidad_referencia_config": null,
+    "eventos_movimiento_puertas": []
+  },
+  "camaras_vigilancia_adas_dms": {
+    "modulo_disponible": false,
+    "alertas_fatiga_distraccion": null,
+    "evidencia_multimedia": null,
+    "estado_mdvr": null,
+    "acceso_streaming": null
+  },
+  "inventario_equipos": {
+    "consola": {
+      "tipo": "Consola Embarcada",
+      "fabricante": "CNET",
+      "modelo": "CGI-600",
+      "serie": null,
+      "terminal": "40058"
+    },
+    "validador": {
+      "tipo": "Validador",
+      "serie": "2000-00164",
+      "ip": null,
+      "estado": "VALIDATOR_ON"
+    },
+    "perifericos": null,
+    "red_ips": {
+      "eth0": null,
+      "interfaz_celular": null,
+      "servidor": "66.231.64.228:16212"
+    },
+    "mac_address": null,
+    "fecha_instalacion": null
+  },
+  "registros_y_mensajeria": {
+    "registro_id_secuencial": 9598,
+    "paso_por_paradas": {
+      "parada_actual": "R406-71 (PLL)\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+      "id_punto_referencia": null,
+      "ultimo_id_punto_referencia": null,
+      "radio_enter_m": null,
+      "radio_exit_m": null,
+      "historial_paradas": [
+        {
+          "orden": 1,
+          "parada": "R406-03\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:13:15",
+          "latitud": -2.21957,
+          "longitud": -79.9245
+        },
+        {
+          "orden": 2,
+          "parada": "R406-04\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:13:39",
+          "latitud": -2.22015,
+          "longitud": -79.92327
+        },
+        {
+          "orden": 3,
+          "parada": "R406-06\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:16:04",
+          "latitud": -2.22178,
+          "longitud": -79.91915
+        },
+        {
+          "orden": 4,
+          "parada": "R406-07\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:16:24",
+          "latitud": -2.22178,
+          "longitud": -79.91915
+        },
+        {
+          "orden": 5,
+          "parada": "R406-08\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:17:15",
+          "latitud": -2.22028,
+          "longitud": -79.91865
+        },
+        {
+          "orden": 6,
+          "parada": "R406-09\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:17:43",
+          "latitud": -2.21965,
+          "longitud": -79.91746
+        },
+        {
+          "orden": 7,
+          "parada": "R406-11\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:20:03",
+          "latitud": -2.21874,
+          "longitud": -79.91131
+        },
+        {
+          "orden": 8,
+          "parada": "R406-13\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:21:58",
+          "latitud": -2.21917,
+          "longitud": -79.9075
+        },
+        {
+          "orden": 9,
+          "parada": "R406-14\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:22:47",
+          "latitud": -2.21825,
+          "longitud": -79.90675
+        },
+        {
+          "orden": 10,
+          "parada": "R406-16\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:25:16",
+          "latitud": -2.21133,
+          "longitud": -79.90454
+        },
+        {
+          "orden": 11,
+          "parada": "R406-18\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:27:08",
+          "latitud": -2.20636,
+          "longitud": -79.90299
+        },
+        {
+          "orden": 12,
+          "parada": "R406-19 - Int. Redima Sur\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:28:43",
+          "latitud": -2.20685,
+          "longitud": -79.90043
+        },
+        {
+          "orden": 13,
+          "parada": "R406-20\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:30:36",
+          "latitud": -2.20763,
+          "longitud": -79.89767
+        },
+        {
+          "orden": 14,
+          "parada": "R406-21\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:33:22",
+          "latitud": -2.20863,
+          "longitud": -79.89425
+        },
+        {
+          "orden": 15,
+          "parada": "R406-22\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:34:53",
+          "latitud": -2.20889,
+          "longitud": -79.89086
+        },
+        {
+          "orden": 16,
+          "parada": "R406-23\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:36:04",
+          "latitud": -2.20853,
+          "longitud": -79.88943
+        },
+        {
+          "orden": 17,
+          "parada": "R406-25\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:36:57",
+          "latitud": -2.20381,
+          "longitud": -79.888
+        },
+        {
+          "orden": 18,
+          "parada": "R406-26\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:37:54",
+          "latitud": -2.20384,
+          "longitud": -79.88773
+        },
+        {
+          "orden": 19,
+          "parada": "R406-27\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:38:56",
+          "latitud": -2.20375,
+          "longitud": -79.88575
+        },
+        {
+          "orden": 20,
+          "parada": "R406-28\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:42:01",
+          "latitud": -2.20215,
+          "longitud": -79.88537
+        },
+        {
+          "orden": 21,
+          "parada": "R406-29\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:44:48",
+          "latitud": -2.19683,
+          "longitud": -79.8835
+        },
+        {
+          "orden": 22,
+          "parada": "R406-30\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:45:35",
+          "latitud": -2.19716,
+          "longitud": -79.88211
+        },
+        {
+          "orden": 23,
+          "parada": "R406-31\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:46:33",
+          "latitud": -2.19593,
+          "longitud": -79.88064
+        },
+        {
+          "orden": 24,
+          "parada": "R406-32\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:48:20",
+          "latitud": -2.19254,
+          "longitud": -79.87968
+        },
+        {
+          "orden": 25,
+          "parada": "R406-33\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:49:24",
+          "latitud": -2.19084,
+          "longitud": -79.87921
+        },
+        {
+          "orden": 26,
+          "parada": "R406-34 - Int. La Merced\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:51:21",
+          "latitud": -2.18868,
+          "longitud": -79.88155
+        },
+        {
+          "orden": 27,
+          "parada": "R406-35\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:53:52",
+          "latitud": -2.18832,
+          "longitud": -79.88305
+        },
+        {
+          "orden": 28,
+          "parada": "R406-36\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:54:19",
+          "latitud": -2.18797,
+          "longitud": -79.88514
+        },
+        {
+          "orden": 29,
+          "parada": "R406-37\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:55:22",
+          "latitud": -2.18816,
+          "longitud": -79.88662
+        },
+        {
+          "orden": 30,
+          "parada": "R406-38\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:58:09",
+          "latitud": -2.19151,
+          "longitud": -79.88708
+        },
+        {
+          "orden": 31,
+          "parada": "R406-39\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T11:58:49",
+          "latitud": -2.19169,
+          "longitud": -79.8877
+        },
+        {
+          "orden": 32,
+          "parada": "R406-40\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:01:42",
+          "latitud": -2.19339,
+          "longitud": -79.8881
+        },
+        {
+          "orden": 33,
+          "parada": "R406-41\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:04:22",
+          "latitud": -2.19457,
+          "longitud": -79.8883
+        },
+        {
+          "orden": 34,
+          "parada": "R406-42\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:06:40",
+          "latitud": -2.19817,
+          "longitud": -79.88868
+        },
+        {
+          "orden": 35,
+          "parada": "R406-44\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:08:42",
+          "latitud": -2.2038,
+          "longitud": -79.88941
+        },
+        {
+          "orden": 36,
+          "parada": "R406-45\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:09:11",
+          "latitud": -2.20522,
+          "longitud": -79.88964
+        },
+        {
+          "orden": 37,
+          "parada": "R406-46\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:09:30",
+          "latitud": -2.20714,
+          "longitud": -79.88985
+        },
+        {
+          "orden": 38,
+          "parada": "R406-47\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:10:42",
+          "latitud": -2.20902,
+          "longitud": -79.8901
+        },
+        {
+          "orden": 39,
+          "parada": "R406-48\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:11:54",
+          "latitud": -2.20842,
+          "longitud": -79.89238
+        },
+        {
+          "orden": 40,
+          "parada": "R406-50\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:12:51",
+          "latitud": -2.20771,
+          "longitud": -79.89466
+        },
+        {
+          "orden": 41,
+          "parada": "R406-51\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:13:29",
+          "latitud": -2.20676,
+          "longitud": -79.89792
+        },
+        {
+          "orden": 42,
+          "parada": "R406-52 - Int. Redima Norte\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:18:05",
+          "latitud": -2.20573,
+          "longitud": -79.89994
+        },
+        {
+          "orden": 43,
+          "parada": "R406-53\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:18:32",
+          "latitud": -2.20555,
+          "longitud": -79.90267
+        },
+        {
+          "orden": 44,
+          "parada": "R406-54\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:18:49",
+          "latitud": -2.2065,
+          "longitud": -79.90295
+        },
+        {
+          "orden": 45,
+          "parada": "R406-56\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:20:34",
+          "latitud": -2.21084,
+          "longitud": -79.90433
+        },
+        {
+          "orden": 46,
+          "parada": "R406-58\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:22:22",
+          "latitud": -2.21544,
+          "longitud": -79.90582
+        },
+        {
+          "orden": 47,
+          "parada": "R406-59\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:23:14",
+          "latitud": -2.21902,
+          "longitud": -79.907
+        },
+        {
+          "orden": 48,
+          "parada": "R406-60\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:24:28",
+          "latitud": -2.21892,
+          "longitud": -79.90937
+        },
+        {
+          "orden": 49,
+          "parada": "R406-61\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:24:54",
+          "latitud": -2.21886,
+          "longitud": -79.90974
+        },
+        {
+          "orden": 50,
+          "parada": "R406-62\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:25:58",
+          "latitud": -2.21849,
+          "longitud": -79.91334
+        },
+        {
+          "orden": 51,
+          "parada": "R406-63\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:27:04",
+          "latitud": -2.21892,
+          "longitud": -79.91619
+        },
+        {
+          "orden": 52,
+          "parada": "R406-64\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:27:53",
+          "latitud": -2.21927,
+          "longitud": -79.91772
+        },
+        {
+          "orden": 53,
+          "parada": "R406-65\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:28:48",
+          "latitud": -2.22035,
+          "longitud": -79.91864
+        },
+        {
+          "orden": 54,
+          "parada": "R406-69\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:31:39",
+          "latitud": -2.21978,
+          "longitud": -79.92416
+        },
+        {
+          "orden": 55,
+          "parada": "R406-70\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:34:20",
+          "latitud": -2.21733,
+          "longitud": -79.92329
+        },
+        {
+          "orden": 56,
+          "parada": "R406-71 (PLL)\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "id_punto_referencia": null,
+          "fecha_hora": "2026-11-27T12:35:46",
+          "latitud": -2.21695,
+          "longitud": -79.92347
+        }
+      ]
+    },
+    "mensajes_recibidos_y_respuestas": [],
+    "panel_led_externo_disponible": false,
+    "parametria_cargada": [
+      "grupo1_file.tar",
+      "grupo2_file.tar",
+      "grupo3_file.tar",
+      "grupo4_file.tar",
+      "grupo5_file.tar",
+      "grupo6_file.tar"
+    ],
+    "transacciones_validador": {
+      "contador_acumulado": 0,
+      "ultima_validacion": null,
+      "historial": []
+    }
+  }
+}
