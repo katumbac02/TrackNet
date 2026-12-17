@@ -1,5 +1,6 @@
 # Archivos de logs
 *.log
-*.log.*
+
+# Carpetas de logs
 logs/
-log/
+Log/
