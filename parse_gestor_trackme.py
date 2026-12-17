@@ -64,20 +64,75 @@ def parse_log(path):
     events = []
     header_events = []
     current_header = {}
+    pending_rx = None
+    pending_event_id = None
 
     with open(path, "r", encoding="utf-8", errors="replace") as handle:
         for line in handle:
+            rx_match = re.search(r"\bRX:\s*((?:[0-9A-Fa-f]{2}\s*)+)", line)
+            if rx_match:
+                timestamp_match = re.match(r"\[([^\]]+)\]", line)
+                pending_rx = {
+                    "fecha_hora_log": timestamp_match.group(1) if timestamp_match else None,
+                    "hex": " ".join(rx_match.group(1).split())
+                }
+
+            event_id_match = re.search(
+                r"-\[(Evento[^\]]*)\]-\s*Id de evento\s*:\s*(.*?)\s*$",
+                line
+            )
+            if event_id_match:
+                pending_event_id = event_id_match.group(2).strip()
+                continue
+
             store = parse_store_values(line)
             if store:
                 events.append(store)
 
             match = re.search(r"IdEvento\s*:\s*(\d+)\(([^)]*)\)", line)
             if match:
-                current_header = {"id": int(match.group(1)), "name": match.group(2)}
+                current_header = {
+                    "id": int(match.group(1)),
+                    "name": match.group(2),
+                    "details": {},
+                    "rx": pending_rx,
+                    "received_fields": {
+                        "EventoGeo": {
+                            "IdEvento": f"{match.group(1)}({match.group(2)})",
+                            "Id de evento": pending_event_id
+                        }
+                    }
+                }
+                pending_rx = None
+                pending_event_id = None
                 header_events.append(current_header)
                 continue
 
             if current_header:
+                received_field_match = re.search(
+                    r"-\[(Evento[^\]]*)\]-\s*([^:]+?)\s*:\s*(.*?)\s*$",
+                    line
+                )
+                if received_field_match:
+                    component, field, value = received_field_match.groups()
+                    component = component.strip()
+                    field = field.strip()
+                    value = value.strip()
+                    current_header["received_fields"].setdefault(
+                        component, {}
+                    )[field] = value
+                    if component.startswith("EventoDetalle"):
+                        current_header["details"].setdefault(
+                            component, {}
+                        )[field] = value
+                        continue
+
+                match = re.search(r"-Version\s*:\s*(\d+)", line)
+                if match:
+                    current_header["version"] = int(match.group(1))
+                match = re.search(r"-Secuencia\s*:\s*(\d+)", line)
+                if match:
+                    current_header["sequence"] = int(match.group(1))
                 match = re.search(r"-Sn Equipo\s*: (\d+)", line)
                 if match:
                     current_header["serial"] = int(match.group(1))
@@ -90,6 +145,18 @@ def parse_log(path):
                 match = re.search(r"-Estado GpS\s*: (\d+)", line)
                 if match:
                     current_header["gps_state"] = int(match.group(1))
+                match = re.search(r"-Satelites\s*: (\d+)", line)
+                if match:
+                    current_header["satellites"] = int(match.group(1))
+                match = re.search(r"-Hdop\s*: (-?\d+)", line)
+                if match:
+                    current_header["hdop"] = int(match.group(1))
+                match = re.search(r"-Desvio\s*: (-?\d+)", line)
+                if match:
+                    current_header["deviation"] = int(match.group(1))
+                match = re.search(r"-SnrProm\s*: (-?\d+)", line)
+                if match:
+                    current_header["snr_average"] = int(match.group(1))
                 match = re.search(r"-Fecha Hora\s*: (\d+)", line)
                 if match:
                     current_header["timestamp"] = int(match.group(1))
@@ -108,6 +175,9 @@ def parse_log(path):
                 match = re.search(r"-Ver firmw\s*: (\d+)", line)
                 if match:
                     current_header["firmware"] = int(match.group(1))
+                match = re.search(r"-Dis Evento\s*: (-?\d+)", line)
+                if match:
+                    current_header["event_distance"] = int(match.group(1))
                 match = re.search(r"-Legajo\s*: (\d+)", line)
                 if match:
                     current_header["legajo"] = int(match.group(1))
@@ -117,9 +187,20 @@ def parse_log(path):
                 match = re.search(r"-Turno Teorico\s*: (\d+)", line)
                 if match:
                     current_header["turn"] = int(match.group(1))
-                match = re.search(r"-Estado\s*: (\d+)", line)
+                match = re.search(r"-Estado\s*:\s*(\d+)(?:\s*\(([^)]*)\))?", line)
                 if match:
                     current_header["state"] = int(match.group(1))
+                    if match.group(2) is not None:
+                        current_header["state_name"] = match.group(2).strip()
+                match = re.search(r"-Id Zona\s*: (\d+)", line)
+                if match:
+                    current_header["zone"] = int(match.group(1))
+                match = re.search(r"-Len Datos\s*: (\d+)", line)
+                if match:
+                    current_header["data_length"] = int(match.group(1))
+                match = re.search(r"-Crc\s*: (\d+)", line)
+                if match:
+                    current_header["crc"] = int(match.group(1))
 
     return events, header_events
 
@@ -134,6 +215,29 @@ def bool_value(value):
 def build_output(events, headers):
     latest = events[-1] if events else {}
     latest_header = headers[-1] if headers else {}
+
+    event_history = []
+    for index, event in enumerate(events):
+        header = headers[index] if index < len(headers) else {}
+        event_id = int_or_none(event.get("IdEvento"))
+        speed = int_or_none(event.get("Velocidad"))
+        direction = int_or_none(event.get("Sentido"))
+        event_record = dict(header.get("received_fields", {}).get("EventoGeo", {}))
+        event_record.update({
+            "fecha_hora": parse_mdy(event.get("FechaHoraEquipo")),
+            "secuencia": int_or_none(event.get("Secuencia")),
+            "evento": {
+                "id": event_id if event_id is not None else header.get("id"),
+                "nombre": header.get("name")
+            },
+            "velocidad_kmh": speed if speed is not None else header.get("speed"),
+            "sentido": direction if direction is not None else header.get("direction"),
+            "estado": {
+                "id": header.get("state"),
+                "nombre": header.get("state_name")
+            },
+        })
+        event_history.append(event_record)
 
     serial = int_or_none(latest.get("NumeroSerieEquipo"))
     if serial is None and latest_header:
@@ -366,7 +470,8 @@ def build_output(events, headers):
                 "ultima_validacion": None,
                 "historial": []
             }
-        }
+        },
+        "eventos": event_history
     }
 
 
