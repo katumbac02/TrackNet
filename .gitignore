@@ -1,0 +1,5 @@
+# Archivos de logs
+*.log
+*.log.*
+logs/
+log/
