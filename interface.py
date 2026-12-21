@@ -2,7 +2,7 @@ import json
 import queue
 import threading
 import tkinter as tk
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from tkinter import messagebox, ttk
 from typing import Any, Callable
 from uuid import UUID
@@ -69,8 +69,8 @@ class DispatcherWindow:
 
     def _configure_window(self) -> None:
         self.root.title("TrackNet | Dispatcher GPS")
-        self.root.geometry("1280x800")
-        self.root.minsize(1050, 680)
+        self.root.geometry("1360x850")
+        self.root.minsize(1180, 720)
         self.root.configure(bg=self.COLORS["background"])
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
@@ -127,7 +127,7 @@ class DispatcherWindow:
         self.left_column = tk.Frame(
             content,
             bg=self.COLORS["background"],
-            width=350,
+            width=440,
         )
         self.left_column.pack(side="left", fill="y", padx=(0, 14))
         self.left_column.pack_propagate(False)
@@ -190,22 +190,33 @@ class DispatcherWindow:
         file_list_frame.pack(fill="both", expand=True, padx=16, pady=(0, 8))
         self.file_tree = ttk.Treeview(
             file_list_frame,
-            columns=("name", "type"),
+            columns=("name", "folder", "type"),
             show="headings",
             selectmode="extended",
         )
         self.file_tree.heading("name", text="Nombre")
+        self.file_tree.heading("folder", text="Carpeta")
         self.file_tree.heading("type", text="Tipo")
-        self.file_tree.column("name", width=225, minwidth=150, anchor="w")
-        self.file_tree.column("type", width=55, minwidth=45, anchor="center")
+        self.file_tree.column("name", width=185, minwidth=130, anchor="w")
+        self.file_tree.column("folder", width=115, minwidth=85, anchor="w")
+        self.file_tree.column("type", width=65, minwidth=55, anchor="center")
         file_scroll = ttk.Scrollbar(
             file_list_frame,
             orient="vertical",
             command=self.file_tree.yview,
         )
-        self.file_tree.configure(yscrollcommand=file_scroll.set)
+        file_scroll_x = ttk.Scrollbar(
+            file_list_frame,
+            orient="horizontal",
+            command=self.file_tree.xview,
+        )
+        self.file_tree.configure(
+            yscrollcommand=file_scroll.set,
+            xscrollcommand=file_scroll_x.set,
+        )
         self.file_tree.pack(side="left", fill="both", expand=True)
         file_scroll.pack(side="right", fill="y")
+        file_scroll_x.pack(side="bottom", fill="x")
         self.file_tree.bind("<<TreeviewSelect>>", self._file_selected)
         self.file_tree.bind("<Double-1>", self._file_double_clicked)
         tk.Label(
@@ -639,7 +650,17 @@ class DispatcherWindow:
             for item_id in selection
             if item_id in self.file_paths
         ]
-        self.selected_file.set(f"{len(selected_paths)} log(s) seleccionado(s)")
+        if len(selected_paths) == 1:
+            self.selected_file.set(selected_paths[0])
+        else:
+            selected_names = [
+                PurePosixPath(remote_path).name for remote_path in selected_paths
+            ]
+            self.selected_file.set(
+                f"{len(selected_paths)} seleccionados: "
+                + "; ".join(selected_names)
+            )
+        self.path_entry.xview_moveto(1.0)
         self.status_text.set(
             f"Seleccionados {len(selected_paths)} log(s) para seguimiento"
         )
@@ -1022,15 +1043,15 @@ class DispatcherWindow:
             for index, remote_path in enumerate(event["files"]):
                 item_id = str(index)
                 self.file_paths[item_id] = remote_path
+                remote_path_obj = PurePosixPath(remote_path)
                 self.file_tree.insert(
                     "",
                     "end",
                     iid=item_id,
                     values=(
-                        remote_path.rsplit("/", 1)[-1],
-                        remote_path.rsplit("/", 2)[-2]
-                        if "/" in remote_path.strip("/")
-                        else ".log",
+                        remote_path_obj.name,
+                        remote_path_obj.parent.name,
+                        remote_path_obj.suffix or "(sin extensión)",
                     ),
                 )
                 if remote_path in selected_paths:
