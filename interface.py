@@ -130,7 +130,7 @@ class DispatcherWindow:
         ).pack(side="left")
         tk.Label(
             header,
-            text="DISPATCHER GPS  •  PROCESAMIENTO Y AUDITORÍA",
+            text="DISPATCHER GPS",
             font=("Segoe UI", 9, "bold"),
             fg=self.COLORS["muted"],
             bg=self.COLORS["background"],
