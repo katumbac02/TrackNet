@@ -302,12 +302,14 @@ def build_positions_output(events, envio_id):
                     "bajadas": pasajeros_bajan,
                 },
             ],
-            "paneles": {
-                "numero": 1,
-                "nombre": "frontal",
-                "encendido": True,
-                "texto": "",
-            },
+            "paneles": [
+                {
+                    "numero": 1,
+                    "nombre": "frontal",
+                    "encendido": True,
+                    "texto": "",
+                },
+            ],
         })
 
     return {

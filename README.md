@@ -71,8 +71,9 @@ Los eventos `54` del log alimentan `pasajeros_a_bordo` con
 como `subidas` de la puerta delantera y `PasajerosBajan` como `bajadas` de la
 posterior; el log no distingue conteos por puerta, así que esta distribución
 es una asignación de aplicación. El campo `paneles` contiene el panel frontal
-configurado. Los contadores también se muestran en la tabla de posiciones y,
-tras confirmación API, se conservan en columnas locales para auditoría.
+configurado como una lista. Los contadores también se muestran en la tabla de
+posiciones y, tras confirmación API, se conservan en columnas locales para
+auditoría.
 
 El parser existente en este repositorio se llama
 `parse_gestor_trackme.py` (con “r” después de `gesto`); no existe un archivo con
@@ -85,7 +86,9 @@ cuando está presente.
 ## Payload y confirmación de la API
 
 El POST conserva el sobre `{ "envio_id": ..., "posiciones": [...] }` y los
-campos de cada posición, incluyendo `pasajeros_a_bordo`, `puertas` y `paneles`.
+campos de cada posición, incluyendo `pasajeros_a_bordo`, `puertas` y `paneles`
+como lista. Los archivos históricos con `paneles` como objeto se normalizan a
+una lista de un elemento antes del envío.
 Los contadores de subidas y bajadas se transmiten dentro de los objetos de
 `puertas`, no como campos adicionales de la posición. Se usa el endpoint
 `https://tracktotal.com:8111/api/tracknet/datos`; la aplicación valida el
@@ -94,8 +97,8 @@ además requiere un estado HTTP 2xx. Un HTTP 200 con `ok: false`, ausente o de
 otro tipo no cuenta como confirmado.
 
 No se encontró documentación OpenAPI del endpoint y una consulta GET al recurso
-responde HTTP 405. Por ello, el cliente no añade ni transforma campos y se
-apoya en el sobre/campos del JSON de posiciones disponible en el repositorio.
+responde HTTP 405. El cliente se apoya en el sobre/campos del JSON de
+posiciones disponible en el repositorio.
 El Dispatcher conserva ese sobre, pero realiza un POST independiente por cada
 posición: cada payload contiene el mismo `envio_id` y un arreglo `posiciones`
 con un solo elemento. Un rechazo o error de una posición no detiene los envíos
@@ -151,7 +154,8 @@ diagnóstico se escriben en `logs/dispatcher.log`.
   intento corresponde a un único POST de una posición.
 - `dispatcher_positions`: una fila por posición, con cada campo GPS en su
   propia columna; los campos de `viaje` se guardan como `viaje_*`. `puertas` y
-  `paneles` se guardan en JSONB; `paneles` admite el objeto del panel frontal.
+  `paneles` se guardan en JSONB; el payload de API requiere `paneles` como
+  arreglo.
   Esta tabla solo recibe filas si la API responde HTTP 2xx y `ok` booleano
   `true`.
 - `dispatcher_sftp_cursors`: byte, número de línea y estado del parser por log

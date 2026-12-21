@@ -736,6 +736,11 @@ class Dispatcher:
             for key, value in position.items()
             if key not in cls.LOCAL_POSITION_FIELDS
         }
+        paneles = api_position.get("paneles")
+        if isinstance(paneles, dict):
+            api_position["paneles"] = [paneles]
+        elif not isinstance(paneles, list):
+            raise ValueError("El campo paneles debe ser una lista.")
         return {"envio_id": envio_id, "posiciones": [api_position]}
 
     def _deliver_positions(
