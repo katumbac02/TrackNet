@@ -212,277 +212,133 @@ def bool_value(value):
         return False
 
 
-def build_output(events, headers):
-    latest = events[-1] if events else {}
-    latest_header = headers[-1] if headers else {}
+def build_positions_output(events, envio_id):
+    posiciones = []
+    fallback_legajo = None
+    fallback_turn = None
+    pasajeros_a_bordo = 0
+    pasajeros_suben = 0
+    pasajeros_bajan = 0
+    for event in reversed(events):
+        candidate_legajo = int_or_none(event.get("LegajoConductor"))
+        if candidate_legajo and candidate_legajo > 0:
+            fallback_legajo = candidate_legajo
+            break
+    for event in reversed(events):
+        candidate_turn = int_or_none(event.get("TurnoTeoricoId"))
+        if candidate_turn and candidate_turn > 0:
+            fallback_turn = candidate_turn
+            break
 
-    event_history = []
-    for index, event in enumerate(events):
-        header = headers[index] if index < len(headers) else {}
+    for event in events:
         event_id = int_or_none(event.get("IdEvento"))
-        speed = int_or_none(event.get("Velocidad"))
-        direction = int_or_none(event.get("Sentido"))
-        event_record = dict(header.get("received_fields", {}).get("EventoGeo", {}))
-        event_record.update({
-            "fecha_hora": parse_mdy(event.get("FechaHoraEquipo")),
-            "secuencia": int_or_none(event.get("Secuencia")),
-            "evento": {
-                "id": event_id if event_id is not None else header.get("id"),
-                "nombre": header.get("name")
-            },
-            "velocidad_kmh": speed if speed is not None else header.get("speed"),
-            "sentido": direction if direction is not None else header.get("direction"),
-            "estado": {
-                "id": header.get("state"),
-                "nombre": header.get("state_name")
-            },
-        })
-        event_history.append(event_record)
+        if event_id == 54:
+            event_count = int_or_none(event.get("CantidadPasajeros"))
+            if event_count is not None:
+                pasajeros_a_bordo = event_count
+            pasajeros_suben = int_or_none(event.get("PasajerosSuben")) or 0
+            pasajeros_bajan = int_or_none(event.get("PasajerosBajan")) or 0
+        if event_id != 1:
+            continue
 
-    serial = int_or_none(latest.get("NumeroSerieEquipo"))
-    if serial is None and latest_header:
-        serial = latest_header.get("serial")
-    internal = int_or_none(latest.get("NumeroInterno"))
-    if internal is None and latest_header:
-        internal = latest_header.get("internal")
+        serial = int_or_none(event.get("NumeroSerieEquipo"))
+        fecha_hora = parse_mdy(event.get("FechaHoraEquipo"))
+        legajo = int_or_none(event.get("LegajoConductor"))
+        if not legajo or legajo <= 0:
+            legajo = fallback_legajo
+        turn = int_or_none(event.get("TurnoTeoricoId"))
+        if not turn or turn <= 0:
+            turn = fallback_turn
 
-    lat = float_or_none(latest.get("Latitud"))
-    lon = float_or_none(latest.get("Longitud"))
-    gps_fix = bool_value(latest.get("EstadoGps")) or bool_value(latest_header.get("gps_state"))
-    speed = int_or_none(latest.get("Velocidad"))
-    direction = int_or_none(latest.get("Sentido"))
-    legajo = None
-    for event in reversed(events):
-        candidate = int_or_none(event.get("LegajoConductor"))
-        if candidate and candidate > 0:
-            legajo = candidate
-            break
-    if legajo is None:
-        for header in reversed(headers):
-            candidate = header.get("legajo")
-            if candidate and candidate > 0:
-                legajo = candidate
-                break
+        fecha = None
+        hora_inicio = None
+        if fecha_hora:
+            fecha = fecha_hora[:10].replace("-", "")
+            hora_inicio = fecha_hora[11:19]
 
-    turn = None
-    for event in reversed(events):
-        candidate = int_or_none(event.get("TurnoTeoricoId"))
-        if candidate and candidate > 0:
-            turn = candidate
-            break
-    if turn is None:
-        for header in reversed(headers):
-            candidate = header.get("turn")
-            if candidate and candidate > 0:
-                turn = candidate
-                break
-    firmware = int_or_none(latest.get("VersionFirmware"))
-    odometer = float_or_none(latest.get("DistTotal"))
-    stop = int_or_none(latest.get("PuntoReferenciaId"))
-    timestamp = latest.get("FechaHoraEquipo")
-    if legajo is not None and legajo <= 0:
-        legajo = None
-    if turn is not None and turn <= 0:
-        turn = None
+        pasajeros = int_or_none(event.get("CantidadPasajeros"))
+        if pasajeros is not None:
+            pasajeros_a_bordo = pasajeros
+        firmware = int_or_none(event.get("VersionFirmware"))
+        lat = float_or_none(event.get("Latitud"))
+        lon = float_or_none(event.get("Longitud"))
+        gps_state = int_or_none(event.get("EstadoGps"))
 
-    if firmware is None:
-        firmware = latest_header.get("firmware")
-
-    passenger_events = []
-    for event in events:
-        if int_or_none(event.get("IdEvento")) == 54:
-            passenger_events.append({
-                "fecha_hora": parse_mdy(event.get("TimestampPasajeros") or event.get("FechaHoraEquipo")),
-                "cantidad_a_bordo": int_or_none(event.get("CantidadPasajeros")),
-                "suben": int_or_none(event.get("PasajerosSuben")),
-                "bajan": int_or_none(event.get("PasajerosBajan")),
-                "id_punto_referencia": int_or_none(event.get("PuntoReferenciaPasajeros"))
-            })
-
-    stop_events = []
-    for event in events:
-        if int_or_none(event.get("IdEvento")) == 56:
-            stop_events.append({
-                "fecha_hora": parse_mdy(event.get("FechaHoraEquipo")),
-                "latitud": float_or_none(event.get("Latitud")),
-                "longitud": float_or_none(event.get("Longitud")),
-                "id_punto_referencia": int_or_none(event.get("PuntoReferenciaId")),
-                "estado_parada": int_or_none(event.get("EstadoParada")),
-                "tiempo_en_parada": int_or_none(event.get("TiempoEnParada"))
-            })
-
-    multimedia = []
-    for event in events:
-        if int_or_none(event.get("IdEvento")) == 57:
-            file_name = event.get("FileName")
-            if not file_name or not file_name.lower().endswith(".wav"):
-                continue
-            multimedia.append({
-                "fecha_hora": parse_mdy(event.get("TimestampGenerado") or event.get("FechaHoraEquipo")),
-                "tipo": int_or_none(event.get("TipoMultimedia")),
-                "archivo_wav": file_name if file_name not in (None, "", "null") else None,
-                "latitud": float_or_none(event.get("Latitud")),
-                "longitud": float_or_none(event.get("Longitud")),
-                "velocidad_kmh": int_or_none(event.get("Velocidad"))
-            })
-
-    turn_starts = [e for e in events if int_or_none(e.get("IdEvento")) == 2]
-    turn_ends = [e for e in events if int_or_none(e.get("IdEvento")) == 3]
-    trip_starts = [e for e in events if int_or_none(e.get("IdEvento")) == 15]
-    trip_ends = [e for e in events if int_or_none(e.get("IdEvento")) == 16]
-
-    current_count = passenger_events[-1]["cantidad_a_bordo"] if passenger_events else 0
-    current_up = passenger_events[-1]["suben"] if passenger_events else 0
-    current_down = passenger_events[-1]["bajan"] if passenger_events else 0
-    trip_distance = int_or_none(trip_starts[-1].get("DistTotal")) if trip_starts else None
-    if trip_distance is not None and trip_distance <= 0:
-        trip_distance = None
-    panic = any(bool_value(e.get("IsPanico")) for e in events)
-    employee = int_or_none(latest.get("GrupoId"))
-
-    return {
-        "posicion_e_identificacion": {
-            "consola_serie": str(serial) if serial is not None else None,
-            "consola_serie_formateada": f"CGI600-{serial}" if serial is not None else None,
-            "terminal_id": str(internal) if internal is not None else None,
-            "validador_id": None,
-            "placa_bus": None,
-            "unidad_negocio": f"Empresa_{employee}" if employee is not None else None,
-            "empresa": "METROURBANO" if employee == 10 else None,
-            "fecha_hora_gps": parse_mdy(timestamp),
-            "fecha_hora_servidor": parse_mdy(timestamp),
-            "timestamp_epoch": int(datetime.strptime(timestamp, "%m-%d-%Y %H:%M:%S").replace(tzinfo=ECUADOR).timestamp()) if timestamp else None,
+        posiciones.append({
+            "registro_id": int_or_none(event.get("Secuencia")),
+            "consola_serie": f"CGI600-{serial}" if serial is not None else None,
+            "placa": None,
+            "fecha_hora_gps": fecha_hora,
             "latitud": lat,
             "longitud": lon,
-            "gps_fix": gps_fix,
-            "velocidad_kmh": speed if speed is not None else 0,
-            "rumbo_grados": direction,
-            "odometro_total_m": odometer,
-            "precision_gps_m": None,
-            "version_sw_consola": str(firmware) if firmware is not None else None,
-            "version_comtrackme": None,
-            "version_libhw": None,
-            "estado_consola": "Servicio Activo" if trip_starts and not trip_ends else ("Turno Activo" if turn_starts and not turn_ends else "Desconocido"),
-            "state_code": int_or_none(latest.get("EstadoGps")),
-            "estado_conexion": "CONEXION_OK",
-            "estado_validador": "VALIDATOR_OFF",
-            "regla_transmision": {
-                "frecuencia_s": 10,
-                "cola_offline": True,
-                "ultimo_registro_id": int_or_none(latest.get("Secuencia"))
-            }
-        },
-        "conductor_viaje_emergencia": {
-            "conductor_id": legajo,
-            "legajo": str(legajo) if legajo is not None else None,
-            "cedula": None,
-            "metodo_identificacion": "LEGACY_LEGAJO" if legajo is not None else "NO_IDENTIFICADO",
-            "sesion_activa": bool(turn_starts and not turn_ends),
-            "linea_id": None,
-            "ruta_codigo": None,
-            "diagrama_servicio_id": None,
-            "diagrama_tipo": None,
-            "recorrido": trip_distance,
-            "sentido": direction,
-            "servicio_num": None,
-            "turno_id": turn,
-            "servicio_id": None,
-            "inicio_viaje": parse_mdy(turn_starts[-1].get("FechaHoraEquipo")) if turn_starts else (parse_mdy(trip_starts[-1].get("FechaHoraEquipo")) if trip_starts else None),
-            "fin_viaje": parse_mdy(trip_ends[-1].get("FechaHoraEquipo")) if trip_ends else (parse_mdy(turn_ends[-1].get("FechaHoraEquipo")) if turn_ends else None),
-            "panico_activo": panic,
-            "fuera_de_servicio": bool(latest_header.get("id") in (16, 3)),
-            "novedades_audio": multimedia
-        },
-        "contador_pasajeros_y_puertas": {
-            "camaras_cantidad": 4,
-            "detalle_por_camara": {
-                "camara_1": {"in": 0, "out": 0},
-                "camara_2": {"in": 0, "out": 0},
-                "camara_3": {"in": 0, "out": 0},
-                "camara_4": {"in": 0, "out": 0}
+            "rumbo_grados": int_or_none(event.get("Sentido")),
+            "velocidad_kmh": int_or_none(event.get("Velocidad")),
+            "odometro_total_m": int_or_none(event.get("DistTotal")),
+            "precision_gps_m": int_or_none(event.get("Hdop")),
+            "encendido": gps_state is not None and gps_state > 0,
+            "version_programa": str(firmware) if firmware is not None else None,
+            "conductor_cedula": str(legajo) if legajo and legajo > 0 else None,
+            "viaje": {
+                "ruta_id": "",
+                "viaje_id": str(turn) if turn and turn > 0 else "",
+                "fecha": fecha or "",
+                "hora_inicio": hora_inicio or ""
             },
-            "estado_sensores_camara": {
-                "camara_1": "DESCONOCIDO",
-                "camara_2": "DESCONOCIDO",
-                "camara_3": "DESCONOCIDO",
-                "camara_4": "DESCONOCIDO"
+            "pasajeros_a_bordo": pasajeros_a_bordo,
+            "boton_panico": bool_value(event.get("IsPanico")),
+            "puertas": [
+                {
+                    "numero": 1,
+                    "nombre": "delantera",
+                    "abierta": False,
+                    "subidas": pasajeros_suben,
+                    "bajadas": 0,
+                },
+                {
+                    "numero": 2,
+                    "nombre": "posterior",
+                    "abierta": False,
+                    "subidas": 0,
+                    "bajadas": pasajeros_bajan,
+                },
+            ],
+            "paneles": {
+                "numero": 1,
+                "nombre": "frontal",
+                "encendido": True,
+                "texto": "",
             },
-            "ultimo_envio_on": current_up or 0,
-            "ultimo_envio_off": current_down or 0,
-            "passenger_count_a_bordo": current_count or 0,
-            "last_pax_count_reset": None,
-            "eventos_reinicio": [],
-            "bus_type_id": None,
-            "bus_type_desc": None,
-            "puertas_configuradas": {},
-            "telemetria_apertura_cierre_disponible": False,
-            "estado_puertas": None,
-            "capacidad_configurada_log": None,
-            "capacidad_referencia_config": None,
-            "eventos_movimiento_puertas": [],
-            "historial_eventos_pasajeros": passenger_events
-        },
-        "camaras_vigilancia_adas_dms": {
-            "modulo_disponible": False,
-            "alertas_fatiga_distraccion": None,
-            "evidencia_multimedia": multimedia,
-            "estado_mdvr": None,
-            "acceso_streaming": None
-        },
-        "inventario_equipos": {
-            "consola": {
-                "tipo": "Consola Embarcada",
-                "fabricante": "CNET",
-                "modelo": "CGI-600",
-                "serie": str(serial) if serial is not None else None,
-                "terminal": str(internal) if internal is not None else None
-            },
-            "validador": {
-                "tipo": "Validador",
-                "serie": None,
-                "ip": None,
-                "estado": "VALIDATOR_OFF"
-            },
-            "perifericos": None,
-            "red_ips": {
-                "eth0": None,
-                "interfaz_celular": None,
-                "servidor": "66.231.64.228:16212"
-            },
-            "mac_address": None,
-            "fecha_instalacion": None
-        },
-        "registros_y_mensajeria": {
-            "registro_id_secuencial": int_or_none(latest.get("Secuencia")),
-            "paso_por_paradas": {
-                "parada_actual": stop,
-                "id_punto_referencia": stop,
-                "ultimo_id_punto_referencia": stop_events[-1]["id_punto_referencia"] if stop_events else stop,
-                "radio_enter_m": None,
-                "radio_exit_m": None,
-                "historial_paradas": stop_events
-            },
-            "mensajes_recibidos_y_respuestas": [],
-            "panel_led_externo_disponible": False,
-            "parametria_cargada": [],
-            "transacciones_validador": {
-                "contador_acumulado": int_or_none(latest.get("CantidadPasajes")) or 0,
-                "ultima_validacion": None,
-                "historial": []
-            }
-        },
-        "eventos": event_history
+        })
+
+    return {
+        "envio_id": envio_id,
+        "posiciones": posiciones
     }
+
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("log_file")
     parser.add_argument("-o", "--output", required=True)
+    parser.add_argument(
+        "--envio-id",
+        default=None,
+        help="Identificador del envío para el esquema compacto."
+    )
+    parser.add_argument(
+        "--esquema",
+        choices=("completo", "posiciones"),
+        default="completo",
+        help="Tipo de JSON generado."
+    )
     args = parser.parse_args()
 
     events, headers = parse_log(args.log_file)
-    output = build_output(events, headers)
+    if args.esquema == "posiciones":
+        output = build_positions_output(events, args.envio_id)
+    else:
+        pass
     with open(args.output, "w", encoding="utf-8") as handle:
         json.dump(output, handle, indent=2, ensure_ascii=False)
     print(f"Eventos procesados: {len(events)}")

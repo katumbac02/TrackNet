@@ -1,2 +1,139 @@
-# TrackNet
-Daemon for consola logs
+# TrackNet Dispatcher GPS
+
+Aplicación de escritorio para procesar logs con el parser del repositorio,
+guardar el resultado en `ResultadosApi/`, enviarlo al API REST y conservar cada
+intento y su respuesta en PostgreSQL.
+
+## Requisitos
+
+- Python 3.11 o superior.
+- PostgreSQL local accesible desde la máquina.
+- Tkinter (incluido en la mayoría de las instalaciones oficiales de Python).
+
+## Instalación
+
+Desde la carpeta del proyecto, en PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Edita `.env` y asigna `TRACKNET_API_KEY` con la clave entregada por el proveedor
+del API, además del usuario, contraseña y base de datos PostgreSQL local. La
+clave es obligatoria; no la compartas ni la guardes en el repositorio. Crea la
+base antes de iniciar la aplicación, por ejemplo con `createdb tracknet` o
+desde `psql`. El Dispatcher crea las tablas al conectarse; `schema.sql` también
+contiene el DDL para una instalación manual.
+
+## Ejecución
+
+```powershell
+python main.py
+```
+
+El Dashboard permite seleccionar un `.log`, procesarlo y luego enviarlo con
+acciones separadas. **Procesar archivo** solo ejecuta el parser y guarda el
+resultado; **Enviar posiciones seleccionadas** inicia los POST después de que
+el usuario lo indique. La pestaña **Posiciones procesadas** muestra las filas
+del resultado y, con doble clic, todos los campos JSON de cada posición. Los
+errores parciales pueden reintentarse desde el historial. El procesamiento,
+la lectura de posiciones y la comunicación HTTP ocurren fuera del hilo visual;
+la ventana sigue respondiendo. Al detener, el parser se cancela de inmediato y
+una petición HTTP activa concluye dentro del timeout configurado.
+
+Los eventos `54` del log alimentan `pasajeros_a_bordo` con
+`CantidadPasajeros`. Según la asignación indicada, `PasajerosSuben` se guarda
+como `subidas` de la puerta delantera y `PasajerosBajan` como `bajadas` de la
+posterior; el log no distingue conteos por puerta, así que esta distribución
+es una asignación de aplicación. El campo `paneles` contiene el panel frontal
+configurado. Los contadores también se muestran en la tabla de posiciones y,
+tras confirmación API, se conservan en columnas locales para auditoría.
+
+El parser existente en este repositorio se llama
+`parse_gestor_trackme.py` (con “r” después de `gesto`); no existe un archivo con
+el nombre `parse_gesto_trackme.py` indicado en el requerimiento. Se invoca con
+`--esquema posiciones`, y el resultado se guarda como
+`ResultadosApi/GestorTrackMe_Sistema_1_Terminal_100000104_posiciones.json`.
+El `envio_id` se deriva del nombre del log, retirando el sufijo `_index_0`
+cuando está presente.
+
+## Payload y confirmación de la API
+
+El POST conserva el sobre `{ "envio_id": ..., "posiciones": [...] }` y los
+campos de cada posición, incluyendo `pasajeros_a_bordo`, `puertas` y `paneles`.
+Los contadores de subidas y bajadas se transmiten dentro de los objetos de
+`puertas`, no como campos adicionales de la posición. Se usa el endpoint
+`https://tracktotal.com:8111/api/tracknet/datos`; la aplicación valida el
+resultado funcional de forma estricta (`ok` debe ser el booleano `true`) y
+además requiere un estado HTTP 2xx. Un HTTP 200 con `ok: false`, ausente o de
+otro tipo no cuenta como confirmado.
+
+No se encontró documentación OpenAPI del endpoint y una consulta GET al recurso
+responde HTTP 405. Por ello, el cliente no añade ni transforma campos y se
+apoya en el sobre/campos del JSON de posiciones disponible en el repositorio.
+El Dispatcher conserva ese sobre, pero realiza un POST independiente por cada
+posición: cada payload contiene el mismo `envio_id` y un arreglo `posiciones`
+con un solo elemento. Un rechazo o error de una posición no detiene los envíos
+posteriores; las posiciones fallidas quedan disponibles para reintento manual.
+Antes de habilitar envíos productivos, confirma con el propietario del API que
+ese JSON es el contrato POST vigente. No se envía un payload real durante las
+pruebas locales.
+
+Los reintentos automáticos se configuran con `API_RETRIES` y
+`API_RETRY_DELAY_SECONDS` (reintenta timeouts/errores de conexión, respuestas
+HTTP 408/429/5xx y respuestas no-JSON o sin `ok` booleano). Los rechazos
+`ok: false` quedan
+registrados y pueden reintentarse manualmente desde el historial. El reintento
+solo incluye las posiciones fallidas o confirmadas cuya escritura local quedó
+pendiente. Cada intento de una posición reutiliza exactamente su payload y el
+mismo `envio_id`; la deduplicación en el servidor depende de que el API respete
+ese identificador.
+
+## Configuración
+
+Variables principales en `.env`:
+
+| Variable | Descripción |
+| --- | --- |
+| `TRACKNET_API_ENDPOINT` | Endpoint POST |
+| `TRACKNET_API_KEY` | Valor enviado en el header `X-Api-Key` |
+| `API_TIMEOUT_SECONDS` | Timeout HTTP en segundos |
+| `API_RETRIES` | Reintentos automáticos adicionales |
+| `API_RETRY_DELAY_SECONDS` | Pausa entre intentos |
+| `RESULTS_DIR` | Carpeta para el JSON generado |
+| `PARSER_PATH` | Ruta al parser existente |
+| `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | Conexión PostgreSQL |
+| `PGSSLMODE` | Modo SSL de PostgreSQL |
+
+La API key y las contraseñas se leen del entorno o `.env`; no se guardan en el
+código ni se escriben en los logs. Los eventos de diagnóstico se escriben en
+`logs/dispatcher.log`.
+
+## Auditoría
+
+- `dispatcher_runs`: archivo de origen, fechas, conteos, estado y errores.
+- `dispatcher_api_attempts`: payload JSONB y respuesta JSON/texto completa por
+  intento, índice de posición, endpoint, hora, HTTP, valor `ok` y error. Un
+  intento corresponde a un único POST de una posición.
+- `dispatcher_positions`: una fila por posición, con cada campo GPS en su
+  propia columna; los campos de `viaje` se guardan como `viaje_*`. `puertas` y
+  `paneles` se guardan en JSONB; `paneles` admite el objeto del panel frontal.
+  Esta tabla solo recibe filas si la API responde HTTP 2xx y `ok` booleano
+  `true`.
+
+El payload y las respuestas de cada intento se conservan para auditoría,
+incluidos rechazos y errores. Las posiciones se insertan después de la
+confirmación funcional, en una transacción independiente.
+Cada posición confirmada se inserta en una transacción independiente y tiene
+clave `(processing_id, position_index)`, por lo que los reintentos de
+almacenamiento no duplican las filas GPS. El historial marca como `partial`
+una ejecución con una mezcla de posiciones confirmadas y fallidas.
+
+## Pruebas
+
+```powershell
+python -m unittest discover -s tests -v
+```

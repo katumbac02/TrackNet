@@ -4,3 +4,10 @@
 # Carpetas de logs
 logs/
 Log/
+
+# Entorno y artefactos locales del Dispatcher
+.env
+.venv/
+__pycache__/
+*.py[cod]
+ResultadosApi/

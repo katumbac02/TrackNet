@@ -1,0 +1,676 @@
+import json
+import logging
+import subprocess
+import sys
+import threading
+from pathlib import Path
+from typing import Any, Callable
+from uuid import UUID, uuid4
+
+from api_client import ApiClient, ApiResult
+from config import AppConfig
+from database import Database
+
+
+UpdateCallback = Callable[[dict[str, Any]], None]
+
+
+class ProcessingCancelled(Exception):
+    pass
+
+
+class Dispatcher:
+    OUTPUT_FILENAME = "GestorTrackMe_Sistema_1_Terminal_100000104_posiciones.json"
+    LOCAL_POSITION_FIELDS = frozenset({"pasajeros_suben", "pasajeros_bajan"})
+
+    def __init__(
+        self,
+        config: AppConfig,
+        database: Database,
+        api_client: ApiClient,
+        logger: logging.Logger,
+    ) -> None:
+        config.validate()
+        if not config.parser_path.is_file():
+            raise FileNotFoundError(
+                f"No se encontró el parser configurado: {config.parser_path}"
+            )
+        self.config = config
+        self.database = database
+        self.api_client = api_client
+        self.logger = logger
+
+    def process_file(
+        self,
+        source_path: Path,
+        stop_event: threading.Event,
+        emit: UpdateCallback,
+    ) -> UUID:
+        source_path = source_path.resolve()
+        if not source_path.is_file():
+            raise FileNotFoundError(f"No se encontró el archivo: {source_path}")
+
+        processing_id = uuid4()
+        self.database.create_run(
+            processing_id,
+            source_path.name,
+            str(source_path),
+        )
+        self.logger.info(
+            "Iniciando procesamiento %s para %s",
+            processing_id,
+            source_path,
+        )
+        try:
+            emit(
+                {
+                    "type": "stage",
+                    "processing_id": str(processing_id),
+                    "message": "Procesando el log con el parser...",
+                }
+            )
+            output_path = self._run_parser(
+                source_path,
+                processing_id,
+                stop_event,
+            )
+            payload = self._read_payload(output_path)
+            total_records = len(payload["posiciones"])
+            if not total_records:
+                raise ValueError(
+                    "El parser no encontró posiciones para enviar; "
+                    "no se realizó ninguna solicitud."
+                )
+            self.database.update_run(
+                processing_id,
+                status="parsed",
+                total_records=total_records,
+                output_path=str(output_path),
+            )
+            emit(
+                {
+                    "type": "parsed",
+                    "processing_id": str(processing_id),
+                    "output_path": str(output_path),
+                    "total_records": total_records,
+                }
+            )
+            emit(
+                {
+                    "type": "finished",
+                    "processing_id": str(processing_id),
+                    "status": "parsed",
+                    "message": (
+                        f"Procesamiento listo: {total_records:,} posiciones. "
+                        "Presiona «Enviar posiciones» cuando quieras enviarlas."
+                    ),
+                }
+            )
+            return processing_id
+        except ProcessingCancelled as exc:
+            self.database.update_run(
+                processing_id,
+                status="cancelled",
+                error_message=str(exc),
+                finished=True,
+            )
+            self.logger.info("Procesamiento %s cancelado: %s", processing_id, exc)
+            emit(
+                {
+                    "type": "finished",
+                    "processing_id": str(processing_id),
+                    "status": "cancelled",
+                    "message": str(exc),
+                }
+            )
+            return processing_id
+        except Exception as exc:
+            self.database.update_run(
+                processing_id,
+                status="failed",
+                error_message=str(exc),
+                finished=True,
+            )
+            self.logger.exception("Falló el procesamiento %s", processing_id)
+            emit(
+                {
+                    "type": "error",
+                    "processing_id": str(processing_id),
+                    "message": str(exc),
+                }
+            )
+            raise
+
+    def send_run(
+        self,
+        processing_id: UUID,
+        stop_event: threading.Event,
+        emit: UpdateCallback,
+    ) -> None:
+        run_status, total_records, output_path = self.database.get_run_to_send(
+            processing_id
+        )
+        if run_status != "parsed":
+            raise ValueError(
+                f"El procesamiento no está listo para envío (estado: {run_status})."
+            )
+        try:
+            payload = self._read_payload(Path(output_path))
+            if len(payload["posiciones"]) != total_records:
+                raise ValueError(
+                    "El archivo de posiciones no coincide con los registros "
+                    "guardados para este procesamiento."
+                )
+            emit(
+                {
+                    "type": "parsed",
+                    "processing_id": str(processing_id),
+                    "output_path": output_path,
+                    "total_records": total_records,
+                    "sent_records": 0,
+                    "confirmed_records": 0,
+                }
+            )
+            self._deliver_payload(
+                processing_id,
+                payload,
+                total_records,
+                stop_event,
+                emit,
+            )
+        except ProcessingCancelled as exc:
+            self.database.update_run(
+                processing_id,
+                status="cancelled",
+                error_message=str(exc),
+                finished=True,
+            )
+            emit(
+                {
+                    "type": "finished",
+                    "processing_id": str(processing_id),
+                    "status": "cancelled",
+                    "message": str(exc),
+                }
+            )
+        except Exception as exc:
+            self.database.update_run(
+                processing_id,
+                status="failed",
+                error_message=str(exc),
+                finished=True,
+            )
+            self.logger.exception("Falló el envío del procesamiento %s", processing_id)
+            emit(
+                {
+                    "type": "error",
+                    "processing_id": str(processing_id),
+                    "message": str(exc),
+                }
+            )
+            raise
+
+    def retry_run(
+        self,
+        processing_id: UUID,
+        stop_event: threading.Event,
+        emit: UpdateCallback,
+    ) -> None:
+        (
+            _,
+            total_records,
+            sent_records,
+            confirmed_records,
+            output_path,
+            retry_items,
+        ) = self.database.get_retry_items(processing_id)
+        positions_to_send: list[tuple[int, dict[str, Any]]] = []
+        storage_errors: list[tuple[int, str]] = []
+        try:
+            self.database.update_run(
+                processing_id,
+                status="retrying",
+                error_message=None,
+            )
+            emit(
+                {
+                    "type": "parsed",
+                    "processing_id": str(processing_id),
+                    "output_path": output_path,
+                    "total_records": total_records,
+                    "sent_records": sent_records,
+                    "confirmed_records": confirmed_records,
+                }
+            )
+            attempted_indexes = set()
+            for (
+                position_index,
+                payload,
+                attempt_status,
+                api_ok,
+                position_stored,
+            ) in retry_items:
+                attempted_indexes.add(position_index)
+                if (
+                    attempt_status == "confirmed"
+                    and api_ok is True
+                    and position_stored
+                ):
+                    continue
+                if attempt_status == "confirmed" and api_ok is True:
+                    try:
+                        self.database.store_positions(
+                            processing_id,
+                            payload["envio_id"],
+                            payload["posiciones"],
+                            start_index=position_index,
+                        )
+                    except Exception as exc:
+                        storage_errors.append((position_index, str(exc)))
+                        self.logger.exception(
+                            "Falló el reintento de almacenamiento de la posición %s "
+                            "del procesamiento %s",
+                            position_index,
+                            processing_id,
+                        )
+                else:
+                    positions_to_send.append((position_index, payload))
+
+            if len(attempted_indexes) < total_records:
+                parsed_payload = self._read_payload(Path(output_path))
+                if len(parsed_payload["posiciones"]) != total_records:
+                    raise ValueError(
+                        "El archivo de posiciones no coincide con los registros "
+                        "guardados para este procesamiento."
+                    )
+                for position_index, position in enumerate(
+                    parsed_payload["posiciones"]
+                ):
+                    if position_index not in attempted_indexes:
+                        positions_to_send.append(
+                            (
+                                position_index,
+                                self._api_position_payload(
+                                    parsed_payload["envio_id"],
+                                    position,
+                                ),
+                            )
+                        )
+            positions_to_send.sort(key=lambda item: item[0])
+
+            self._deliver_positions(
+                processing_id,
+                positions_to_send,
+                total_records,
+                sent_records,
+                confirmed_records,
+                stop_event,
+                emit,
+                storage_errors,
+            )
+        except ProcessingCancelled as exc:
+            self.database.update_run(
+                processing_id,
+                status="cancelled",
+                total_records=total_records,
+                sent_records=sent_records,
+                confirmed_records=confirmed_records,
+                error_message=str(exc),
+                finished=True,
+            )
+            emit(
+                {
+                    "type": "finished",
+                    "processing_id": str(processing_id),
+                    "status": "cancelled",
+                    "message": str(exc),
+                }
+            )
+        except Exception as exc:
+            self.database.update_run(
+                processing_id,
+                status="failed",
+                total_records=total_records,
+                sent_records=sent_records,
+                confirmed_records=confirmed_records,
+                error_message=str(exc),
+                finished=True,
+            )
+            self.logger.exception("Falló el reintento de %s", processing_id)
+            emit(
+                {
+                    "type": "error",
+                    "processing_id": str(processing_id),
+                    "message": str(exc),
+                }
+            )
+            raise
+
+    def _run_parser(
+        self,
+        source_path: Path,
+        processing_id: UUID,
+        stop_event: threading.Event,
+    ) -> Path:
+        self.config.output_dir.mkdir(parents=True, exist_ok=True)
+        output_path = self.config.output_dir / self.OUTPUT_FILENAME
+        envio_id = source_path.stem
+        if envio_id.endswith("_index_0"):
+            envio_id = envio_id[: -len("_index_0")]
+
+        command = [
+            sys.executable,
+            str(self.config.parser_path),
+            str(source_path),
+            "--output",
+            str(output_path),
+            "--esquema",
+            "posiciones",
+            "--envio-id",
+            envio_id,
+        ]
+        process = subprocess.Popen(
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        while process.poll() is None:
+            if stop_event.wait(0.1):
+                process.terminate()
+                output, _ = process.communicate()
+                self.logger.info(
+                    "Salida del parser al cancelar %s: %s",
+                    processing_id,
+                    output.strip(),
+                )
+                raise ProcessingCancelled("Procesamiento detenido por el usuario.")
+
+        output, _ = process.communicate()
+        if process.returncode != 0:
+            raise RuntimeError(
+                f"El parser terminó con código {process.returncode}: {output.strip()}"
+            )
+        if stop_event.is_set():
+            raise ProcessingCancelled("Procesamiento detenido por el usuario.")
+        return output_path
+
+    @staticmethod
+    def _read_payload(output_path: Path) -> dict[str, Any]:
+        with output_path.open("r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+        if not isinstance(payload, dict) or not isinstance(
+            payload.get("posiciones"), list
+        ):
+            raise ValueError(
+                "El archivo generado por el parser no tiene el objeto "
+                "esperado {envio_id, posiciones}."
+            )
+        if not isinstance(payload.get("envio_id"), str) or not payload["envio_id"]:
+            raise ValueError("El archivo del parser debe incluir un envio_id.")
+        return payload
+
+    def _deliver_payload(
+        self,
+        processing_id: UUID,
+        payload: dict[str, Any],
+        total_records: int,
+        stop_event: threading.Event,
+        emit: UpdateCallback,
+    ) -> None:
+        if any(not isinstance(position, dict) for position in payload["posiciones"]):
+            raise ValueError("Cada posición del parser debe ser un objeto JSON.")
+        positions = [
+            (
+                position_index,
+                self._api_position_payload(payload["envio_id"], position),
+            )
+            for position_index, position in enumerate(payload["posiciones"])
+        ]
+        self._deliver_positions(
+            processing_id,
+            positions,
+            total_records,
+            0,
+            0,
+            stop_event,
+            emit,
+        )
+
+    @classmethod
+    def _api_position_payload(
+        cls,
+        envio_id: str,
+        position: dict[str, Any],
+    ) -> dict[str, Any]:
+        api_position = {
+            key: value
+            for key, value in position.items()
+            if key not in cls.LOCAL_POSITION_FIELDS
+        }
+        return {"envio_id": envio_id, "posiciones": [api_position]}
+
+    def _deliver_positions(
+        self,
+        processing_id: UUID,
+        positions: list[tuple[int, dict[str, Any]]],
+        total_records: int,
+        sent_records: int,
+        confirmed_records: int,
+        stop_event: threading.Event,
+        emit: UpdateCallback,
+        storage_errors: list[tuple[int, str]] | None = None,
+    ) -> None:
+        api_errors: list[tuple[int, str, bool]] = []
+        storage_errors = storage_errors or []
+
+        for position_index, payload in positions:
+            if stop_event.is_set():
+                raise ProcessingCancelled(
+                    "Procesamiento detenido antes de completar el envío."
+                )
+            final_status, api_confirmed, error = self._send_position(
+                processing_id,
+                position_index,
+                payload,
+                total_records,
+                stop_event,
+                emit,
+            )
+            sent_records = max(sent_records, position_index + 1)
+            if api_confirmed:
+                confirmed_records += 1
+            elif error:
+                api_errors.append(
+                    (position_index, error, final_status == "rejected")
+                )
+            if final_status == "storage_failed" and error:
+                storage_errors.append((position_index, error))
+
+            self.database.update_run(
+                processing_id,
+                status="sending",
+                total_records=total_records,
+                sent_records=sent_records,
+                confirmed_records=confirmed_records,
+            )
+            emit(
+                {
+                    "type": "position_result",
+                    "processing_id": str(processing_id),
+                    "position_index": position_index,
+                    "status": final_status,
+                    "sent_records": sent_records,
+                    "confirmed_records": confirmed_records,
+                    "total_records": total_records,
+                    "message": error or f"Posición {position_index + 1}: {final_status}.",
+                }
+            )
+
+        errors = [
+            f"Posición {index + 1}: {message}"
+            for index, message, _ in api_errors
+        ] + [
+            f"Posición {index + 1}: error de almacenamiento: {message}"
+            for index, message in storage_errors
+        ]
+        if confirmed_records == total_records and storage_errors:
+            final_run_status = "storage_failed"
+        elif confirmed_records == total_records:
+            final_run_status = "confirmed"
+        elif confirmed_records:
+            final_run_status = "partial"
+        elif api_errors and all(rejected for _, _, rejected in api_errors):
+            final_run_status = "rejected"
+        else:
+            final_run_status = "failed"
+        error_message = "; ".join(errors[:5]) if errors else None
+        self.database.update_run(
+            processing_id,
+            status=final_run_status,
+            total_records=total_records,
+            sent_records=sent_records,
+            confirmed_records=confirmed_records,
+            error_message=error_message,
+            finished=True,
+        )
+        emit(
+            {
+                "type": "finished",
+                "processing_id": str(processing_id),
+                "status": final_run_status,
+                "sent_records": sent_records,
+                "confirmed_records": confirmed_records,
+                "total_records": total_records,
+                "message": error_message
+                or (
+                    "Todas las posiciones confirmadas por la API (ok=true)."
+                    if final_run_status == "confirmed"
+                    else f"Procesamiento finalizado: {final_run_status}."
+                ),
+            }
+        )
+
+    def _send_position(
+        self,
+        processing_id: UUID,
+        position_index: int,
+        payload: dict[str, Any],
+        total_records: int,
+        stop_event: threading.Event,
+        emit: UpdateCallback,
+    ) -> tuple[str, bool, str | None]:
+        total_attempts = self.config.api_retries + 1
+        last_result: ApiResult | None = None
+
+        for retry_index in range(total_attempts):
+            if stop_event.is_set():
+                raise ProcessingCancelled(
+                    "Procesamiento detenido antes de completar el envío."
+                )
+            attempt_number = self.database.begin_attempt(
+                processing_id,
+                self.api_client.endpoint,
+                payload,
+                position_index,
+            )
+            emit(
+                {
+                    "type": "attempt_started",
+                    "processing_id": str(processing_id),
+                    "attempt_number": attempt_number,
+                    "position_index": position_index,
+                    "total_records": total_records,
+                    "message": (
+                        f"Enviando posición {position_index + 1}/{total_records} "
+                        f"(intento {attempt_number})..."
+                    ),
+                }
+            )
+            last_result = self.api_client.send(payload)
+            api_rejected = (
+                last_result.http_status is not None
+                and 200 <= last_result.http_status < 300
+                and last_result.ok is False
+            )
+            attempt_status = (
+                "confirmed"
+                if last_result.success
+                else "rejected"
+                if api_rejected
+                else "failed"
+            )
+            self.database.complete_attempt(
+                processing_id,
+                attempt_number,
+                http_status=last_result.http_status,
+                response_json=last_result.response_json,
+                response_text=last_result.response_text,
+                api_ok=last_result.ok,
+                status=attempt_status,
+                error_message=last_result.error,
+            )
+            emit(
+                {
+                    "type": "attempt_result",
+                    "processing_id": str(processing_id),
+                    "attempt_number": attempt_number,
+                    "position_index": position_index,
+                    "http_status": last_result.http_status,
+                    "ok": last_result.ok,
+                    "success": last_result.success,
+                    "error": last_result.error,
+                    "response": last_result.response_text,
+                }
+            )
+
+            if last_result.success:
+                try:
+                    self.database.store_positions(
+                        processing_id,
+                        payload["envio_id"],
+                        payload["posiciones"],
+                        start_index=position_index,
+                    )
+                except Exception as exc:
+                    self.logger.exception(
+                        "La API confirmó la posición %s de %s, pero falló "
+                        "el almacenamiento",
+                        position_index,
+                        processing_id,
+                    )
+                    return "storage_failed", True, str(exc)
+                return "confirmed", True, None
+
+            if not last_result.retryable or retry_index + 1 >= total_attempts:
+                break
+            emit(
+                {
+                    "type": "retry_wait",
+                    "position_index": position_index,
+                    "message": (
+                        f"Error temporal en posición {position_index + 1}; "
+                        f"reintento en "
+                        f"{self.config.api_retry_delay_seconds:g} s."
+                    ),
+                }
+            )
+            if stop_event.wait(self.config.api_retry_delay_seconds):
+                raise ProcessingCancelled(
+                    "Procesamiento detenido durante la espera de reintento."
+                )
+
+        if last_result is None:
+            raise RuntimeError("No se pudo iniciar ningún intento de envío.")
+        api_rejected = (
+            last_result.http_status is not None
+            and 200 <= last_result.http_status < 300
+            and last_result.ok is False
+        )
+        return (
+            "rejected" if api_rejected else "failed",
+            False,
+            last_result.error or "La API no confirmó esta posición.",
+        )
