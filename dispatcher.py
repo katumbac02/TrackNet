@@ -153,6 +153,7 @@ class Dispatcher:
                                         parser_state,
                                         remote_path,
                                     )
+                                    line_status = "Leída"
                                     if position is None:
                                         self.database.save_sftp_cursor(
                                             remote_path,
@@ -160,33 +161,46 @@ class Dispatcher:
                                             line_number,
                                             parser_state,
                                         )
-                                        continue
-
-                                    processing_id = uuid4()
-                                    output_path = self._write_sftp_position(
-                                        remote_path,
-                                        line_end,
-                                        position,
-                                    )
-                                    created = self.database.record_sftp_position(
-                                        processing_id,
-                                        remote_path,
-                                        line_end,
-                                        line_number,
-                                        parser_state,
-                                        str(output_path),
-                                    )
-                                    if created:
-                                        emit(
-                                            {
-                                                "type": "sftp_position",
-                                                "processing_id": str(processing_id),
-                                                "output_path": str(output_path),
-                                                "remote_path": remote_path,
-                                                "line_number": line_number,
-                                                "total_records": 1,
-                                            }
+                                    else:
+                                        processing_id = uuid4()
+                                        output_path = self._write_sftp_position(
+                                            remote_path,
+                                            line_end,
+                                            position,
                                         )
+                                        created = self.database.record_sftp_position(
+                                            processing_id,
+                                            remote_path,
+                                            line_end,
+                                            line_number,
+                                            parser_state,
+                                            str(output_path),
+                                        )
+                                        line_status = (
+                                            "Posición lista"
+                                            if created
+                                            else "Ya registrada"
+                                        )
+                                        if created:
+                                            emit(
+                                                {
+                                                    "type": "sftp_position",
+                                                    "processing_id": str(processing_id),
+                                                    "output_path": str(output_path),
+                                                    "remote_path": remote_path,
+                                                    "line_number": line_number,
+                                                    "total_records": 1,
+                                                }
+                                            )
+                                    emit(
+                                        {
+                                            "type": "sftp_line",
+                                            "remote_path": remote_path,
+                                            "line_number": line_number,
+                                            "status": line_status,
+                                            "line": line.rstrip("\r\n"),
+                                        }
+                                    )
                             except OSError as exc:
                                 self.logger.exception(
                                     "No se pudo leer el log SFTP %s",

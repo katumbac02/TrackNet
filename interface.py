@@ -11,6 +11,7 @@ from dispatcher import Dispatcher
 
 
 class DispatcherWindow:
+    MAX_SFTP_LINE_ROWS = 500
     COLORS = {
         "background": "#f3f6fb",
         "surface": "#ffffff",
@@ -39,6 +40,11 @@ class DispatcherWindow:
         self.monitoring = False
         self.monitored_paths: set[str] = set()
         self.monitored_paths_lock = threading.Lock()
+        self.sftp_line_total = 0
+        self.sftp_line_details: dict[str, dict[str, Any]] = {}
+        self.sftp_positions_detected = 0
+        self.sftp_refresh_pending = False
+        self.latest_sftp_output_path: str | None = None
         self.active_processing_id: UUID | None = None
         self.positions_generation = 0
         self.positions_rows: list[dict] = []
@@ -294,9 +300,11 @@ class DispatcherWindow:
         delivery_tab = tk.Frame(notebook, bg=self.COLORS["background"], padx=10, pady=10)
         history_tab = tk.Frame(notebook, bg=self.COLORS["background"], padx=10, pady=10)
         positions_tab = tk.Frame(notebook, bg=self.COLORS["background"], padx=10, pady=10)
+        sftp_tab = tk.Frame(notebook, bg=self.COLORS["background"], padx=10, pady=10)
         notebook.add(delivery_tab, text="Actividad actual")
         notebook.add(history_tab, text="Historial")
         notebook.add(positions_tab, text="Posiciones procesadas")
+        notebook.add(sftp_tab, text="Seguimiento SFTP")
 
         positions_panel = self._surface(positions_tab)
         positions_panel.pack(fill="both", expand=True)
@@ -377,6 +385,76 @@ class DispatcherWindow:
         positions_tree_frame.grid_rowconfigure(0, weight=1)
         positions_tree_frame.grid_columnconfigure(0, weight=1)
         self.positions_tree.bind("<Double-1>", self._show_position_details)
+
+        sftp_lines_panel = self._surface(sftp_tab)
+        sftp_lines_panel.pack(fill="both", expand=True)
+        self.sftp_lines_count = tk.StringVar(value="Esperando líneas del SFTP...")
+        self.sftp_monitor_status = tk.StringVar(value="Seguimiento detenido")
+        tk.Label(
+            sftp_lines_panel,
+            textvariable=self.sftp_lines_count,
+            font=("Segoe UI", 9, "bold"),
+            fg=self.COLORS["navy"],
+            bg=self.COLORS["surface"],
+        ).pack(anchor="w", padx=12, pady=(10, 4))
+        tk.Label(
+            sftp_lines_panel,
+            textvariable=self.sftp_monitor_status,
+            font=("Segoe UI", 9),
+            fg=self.COLORS["green"],
+            bg=self.COLORS["surface"],
+        ).pack(anchor="w", padx=12, pady=(0, 4))
+        tk.Label(
+            sftp_lines_panel,
+            text=(
+                "Se muestran las últimas 500 líneas completas leídas. "
+                "Doble clic para ver una línea completa."
+            ),
+            font=("Segoe UI", 8),
+            fg=self.COLORS["muted"],
+            bg=self.COLORS["surface"],
+        ).pack(anchor="w", padx=12, pady=(0, 8))
+        sftp_lines_frame = tk.Frame(sftp_lines_panel, bg=self.COLORS["surface"])
+        sftp_lines_frame.pack(fill="both", expand=True, padx=12, pady=(0, 12))
+        self.sftp_lines_tree = ttk.Treeview(
+            sftp_lines_frame,
+            columns=("line", "source", "status", "text"),
+            show="headings",
+            selectmode="browse",
+        )
+        for column, heading, width in (
+            ("line", "Línea", 75),
+            ("source", "Archivo remoto", 260),
+            ("status", "Estado", 135),
+            ("text", "Contenido", 650),
+        ):
+            self.sftp_lines_tree.heading(column, text=heading)
+            self.sftp_lines_tree.column(
+                column,
+                width=width,
+                minwidth=70,
+                anchor="w",
+            )
+        sftp_lines_vertical = ttk.Scrollbar(
+            sftp_lines_frame,
+            orient="vertical",
+            command=self.sftp_lines_tree.yview,
+        )
+        sftp_lines_horizontal = ttk.Scrollbar(
+            sftp_lines_frame,
+            orient="horizontal",
+            command=self.sftp_lines_tree.xview,
+        )
+        self.sftp_lines_tree.configure(
+            yscrollcommand=sftp_lines_vertical.set,
+            xscrollcommand=sftp_lines_horizontal.set,
+        )
+        self.sftp_lines_tree.grid(row=0, column=0, sticky="nsew")
+        sftp_lines_vertical.grid(row=0, column=1, sticky="ns")
+        sftp_lines_horizontal.grid(row=1, column=0, sticky="ew")
+        sftp_lines_frame.grid_rowconfigure(0, weight=1)
+        sftp_lines_frame.grid_columnconfigure(0, weight=1)
+        self.sftp_lines_tree.bind("<Double-1>", self._show_sftp_line_details)
 
         attempts_frame = self._surface(delivery_tab)
         attempts_frame.pack(fill="x", pady=(0, 10))
@@ -598,6 +676,10 @@ class DispatcherWindow:
             return
         with self.monitored_paths_lock:
             self.monitored_paths = set(selected_paths)
+        self.sftp_positions_detected = 0
+        self.latest_sftp_output_path = None
+        for key in ("detectados", "procesados", "enviados", "confirmados"):
+            self.stats[key].set("0")
         self.monitor_stop_event = threading.Event()
         self.monitor_worker = threading.Thread(
             target=self.dispatcher.monitor_sftp_logs,
@@ -879,6 +961,7 @@ class DispatcherWindow:
             self.browse_button.configure(state="normal")
             self._append_log(f"Error al listar logs SFTP: {event['message']}")
         elif event_type == "sftp_status":
+            self.sftp_monitor_status.set(event["message"])
             self.status_text.set(event["message"])
             self._append_log(event["message"])
         elif event_type == "sftp_position":
@@ -886,26 +969,27 @@ class DispatcherWindow:
                 self.active_processing_id = UUID(event["processing_id"])
             except ValueError:
                 self.active_processing_id = None
-            self.stats["detectados"].set("1")
-            self.stats["procesados"].set("1")
-            self.stats["enviados"].set("0")
-            self.stats["confirmados"].set("0")
+            self.sftp_positions_detected += 1
+            self.latest_sftp_output_path = event["output_path"]
+            self.stats["detectados"].set(str(self.sftp_positions_detected))
+            self.stats["procesados"].set(str(self.sftp_positions_detected))
             self.status_text.set(
                 f"Nueva posición en la línea {event['line_number']}; "
                 "lista para envío manual."
             )
-            self._append_log(
-                f"Nueva posición detectada en {event['remote_path']}, "
-                f"línea {event['line_number']}; pendiente de envío manual."
-            )
-            self._load_positions_async(event["output_path"])
-            self.refresh_history()
+            if not self.sftp_refresh_pending:
+                self.sftp_refresh_pending = True
+                self.root.after(300, self._refresh_latest_sftp_position)
+        elif event_type == "sftp_line":
+            self._add_sftp_line(event)
         elif event_type == "sftp_error":
+            self.sftp_monitor_status.set(f"Error: {event['message']}")
             self.status_text.set(f"Error SFTP: {event['message']}")
             self._append_log(f"Error SFTP: {event['message']}")
         elif event_type == "sftp_finished":
             self.monitoring = False
             self._set_monitoring(False)
+            self.sftp_monitor_status.set(event["message"])
             self.status_text.set(event["message"])
             self._append_log(event["message"])
         elif event_type == "stage":
@@ -1043,6 +1127,12 @@ class DispatcherWindow:
             daemon=True,
         ).start()
 
+    def _refresh_latest_sftp_position(self) -> None:
+        self.sftp_refresh_pending = False
+        if self.latest_sftp_output_path:
+            self._load_positions_async(self.latest_sftp_output_path)
+        self.refresh_history()
+
     def _render_positions_batch(self, generation: int) -> None:
         if generation != self.positions_generation:
             return
@@ -1074,6 +1164,83 @@ class DispatcherWindow:
         self.position_render_offset = batch_end
         if batch_end < len(self.positions_rows):
             self.root.after(1, self._render_positions_batch, generation)
+
+    def _add_sftp_line(self, event: dict[str, Any]) -> None:
+        self.sftp_line_total += 1
+        item_id = str(self.sftp_line_total)
+        line = event["line"]
+        preview = line.replace("\t", " ").replace("\x00", "�")
+        if len(preview) > 220:
+            preview = f"{preview[:217]}..."
+        self.sftp_line_details[item_id] = {
+            "remote_path": event["remote_path"],
+            "line_number": event["line_number"],
+            "status": event["status"],
+            "line": line,
+        }
+        self.sftp_lines_tree.insert(
+            "",
+            "end",
+            iid=item_id,
+            values=(
+                event["line_number"],
+                event["remote_path"],
+                event["status"],
+                preview,
+            ),
+        )
+        children = list(self.sftp_lines_tree.get_children())
+        while len(children) > self.MAX_SFTP_LINE_ROWS:
+            oldest_item = children.pop(0)
+            self.sftp_lines_tree.delete(oldest_item)
+            self.sftp_line_details.pop(oldest_item, None)
+        self.sftp_lines_count.set(
+            f"{len(children):,} líneas visibles · "
+            f"{self.sftp_line_total:,} líneas leídas desde que inició la ventana"
+        )
+        self.sftp_lines_tree.see(item_id)
+
+    def _show_sftp_line_details(self, _event=None) -> None:
+        selection = self.sftp_lines_tree.selection()
+        if not selection:
+            return
+        line_details = self.sftp_line_details.get(selection[0])
+        if line_details is None:
+            return
+        window = tk.Toplevel(self.root)
+        window.title(
+            f"Línea {line_details['line_number']} · "
+            f"{Path(line_details['remote_path']).name}"
+        )
+        window.geometry("760x500")
+        window.transient(self.root)
+        body = tk.Frame(window, padx=12, pady=12)
+        body.pack(fill="both", expand=True)
+        tk.Label(
+            body,
+            text=(
+                f"{line_details['remote_path']} · "
+                f"línea {line_details['line_number']} · "
+                f"{line_details['status']}"
+            ),
+            anchor="w",
+            justify="left",
+            wraplength=720,
+        ).pack(fill="x", pady=(0, 8))
+        text = tk.Text(body, wrap="none", font=("Consolas", 9))
+        vertical = ttk.Scrollbar(body, orient="vertical", command=text.yview)
+        horizontal = ttk.Scrollbar(body, orient="horizontal", command=text.xview)
+        text.configure(
+            yscrollcommand=vertical.set,
+            xscrollcommand=horizontal.set,
+        )
+        text.grid(row=1, column=0, sticky="nsew")
+        vertical.grid(row=1, column=1, sticky="ns")
+        horizontal.grid(row=2, column=0, sticky="ew")
+        body.grid_rowconfigure(1, weight=1)
+        body.grid_columnconfigure(0, weight=1)
+        text.insert("1.0", line_details["line"])
+        text.configure(state="disabled")
 
     @staticmethod
     def _position_cell(value) -> str:

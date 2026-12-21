@@ -48,6 +48,9 @@ reiniciar la aplicación. Cada evento de posición detectado crea un registro en
 el historial listo para envío manual; no se envía al API automáticamente.
 **Enviar posiciones seleccionadas** inicia los POST solo después de que el
 usuario lo indique. Usa **Detener** para parar el sondeo.
+La pestaña **Seguimiento SFTP**, junto a **Posiciones procesadas**, muestra
+las últimas 500 líneas completas leídas, su archivo remoto, número y estado.
+Con doble clic se ve el contenido completo de la línea.
 
 SFTP no ofrece notificaciones de cambios en este flujo, así que los archivos
 seleccionados se consultan cada 3 segundos por defecto. El intervalo se cambia
