@@ -34,6 +34,10 @@ para una instalación manual.
 python main.py
 ```
 
+La ventana se ajusta inicialmente al 95 % del tamaño de la pantalla; el panel
+de logs adapta su ancho al redimensionarla. Usa las barras horizontales de las
+tablas si las columnas no caben en la ventana.
+
 El Dashboard lista recursivamente los `.log` de la ruta SFTP configurada.
 Selecciona uno o varios archivos (Ctrl/Shift) y pulsa **Iniciar seguimiento**.
 Los archivos seleccionados se vigilan en conjunto. Mientras el seguimiento

@@ -69,14 +69,22 @@ class DispatcherWindow:
 
         self._configure_window()
         self._build_ui()
+        self.root.bind("<Configure>", self._on_window_resize)
+        self.root.after_idle(self._resize_left_column)
         self.root.after(100, self._poll_events)
         self.refresh_files()
         self.refresh_history()
 
     def _configure_window(self) -> None:
         self.root.title("TrackNet | Dispatcher GPS")
-        self.root.geometry("1360x850")
-        self.root.minsize(1180, 720)
+        screen_width = self.root.winfo_screenwidth()
+        screen_height = self.root.winfo_screenheight()
+        width = max(640, int(screen_width * 0.95))
+        height = max(500, int(screen_height * 0.90))
+        x = max(0, (screen_width - width) // 2)
+        y = max(0, (screen_height - height) // 2)
+        self.root.geometry(f"{width}x{height}+{x}+{y}")
+        self.root.minsize(min(width, 1050), min(height, 680))
         self.root.configure(bg=self.COLORS["background"])
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
@@ -222,7 +230,7 @@ class DispatcherWindow:
             state="disabled",
         )
         self.retry_button.pack(fill="x")
-        tk.Label(
+        self.input_path_label = tk.Label(
             panel,
             text=str(self.input_dir),
             font=("Segoe UI", 8),
@@ -230,7 +238,8 @@ class DispatcherWindow:
             bg=self.COLORS["surface"],
             wraplength=305,
             justify="left",
-        ).pack(anchor="w", padx=16, pady=(0, 8))
+        )
+        self.input_path_label.pack(anchor="w", padx=16, pady=(0, 8))
         path_row = tk.Frame(panel, bg=self.COLORS["surface"])
         path_row.pack(fill="x", padx=16, pady=(0, 12))
         self.path_entry = ttk.Entry(
@@ -541,7 +550,14 @@ class DispatcherWindow:
         ):
             self.attempts_tree.heading(column, text=heading)
             self.attempts_tree.column(column, width=width, anchor="w")
-        self.attempts_tree.pack(fill="x", padx=12, pady=(0, 12))
+        attempts_horizontal = ttk.Scrollbar(
+            attempts_frame,
+            orient="horizontal",
+            command=self.attempts_tree.xview,
+        )
+        self.attempts_tree.configure(xscrollcommand=attempts_horizontal.set)
+        self.attempts_tree.pack(fill="x", padx=12)
+        attempts_horizontal.pack(fill="x", padx=12, pady=(0, 12))
 
         log_frame = self._surface(delivery_tab)
         log_frame.pack(fill="both", expand=True)
@@ -622,9 +638,18 @@ class DispatcherWindow:
             orient="vertical",
             command=self.history_tree.yview,
         )
-        self.history_tree.configure(yscrollcommand=history_scroll.set)
+        history_scroll_x = ttk.Scrollbar(
+            history_frame,
+            orient="horizontal",
+            command=self.history_tree.xview,
+        )
+        self.history_tree.configure(
+            yscrollcommand=history_scroll.set,
+            xscrollcommand=history_scroll_x.set,
+        )
         self.history_tree.pack(side="left", fill="both", expand=True, padx=(8, 0), pady=8)
         history_scroll.pack(side="right", fill="y", padx=(0, 8), pady=8)
+        history_scroll_x.pack(side="bottom", fill="x", padx=8, pady=(0, 8))
         self.history_tree.bind("<<TreeviewSelect>>", self._history_selected)
 
     def _surface(self, parent: tk.Widget) -> tk.Frame:
@@ -670,6 +695,19 @@ class DispatcherWindow:
             self.actions_canvas_window,
             width=event.width,
         )
+
+    def _on_window_resize(self, event) -> None:
+        if event.widget is self.root:
+            self._resize_left_column(event.width)
+
+    def _resize_left_column(self, width: int | None = None) -> None:
+        window_width = width or self.root.winfo_width()
+        if window_width <= 1:
+            return
+        sidebar_width = max(260, min(480, int(window_width * 0.32)))
+        if self.left_column.winfo_width() != sidebar_width:
+            self.left_column.configure(width=sidebar_width)
+        self.input_path_label.configure(wraplength=max(180, sidebar_width - 36))
 
     def refresh_files(self) -> None:
         if self.worker and self.worker.is_alive():
