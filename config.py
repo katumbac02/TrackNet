@@ -31,6 +31,12 @@ class AppConfig:
     db_user: str
     db_password: str
     db_sslmode: str
+    sftp_host: str
+    sftp_port: int
+    sftp_username: str
+    sftp_password: str
+    sftp_root: str
+    sftp_poll_interval_seconds: float
 
     @classmethod
     def from_env(cls) -> "AppConfig":
@@ -55,6 +61,17 @@ class AppConfig:
             db_user=os.getenv("PGUSER", "postgres"),
             db_password=os.getenv("PGPASSWORD", ""),
             db_sslmode=os.getenv("PGSSLMODE", "prefer"),
+            sftp_host=os.getenv("SFTP_HOST", "10.0.171.41").strip(),
+            sftp_port=int(os.getenv("SFTP_PORT", "22")),
+            sftp_username=os.getenv("SFTP_USERNAME", "consorcio123").strip(),
+            sftp_password=os.getenv("SFTP_PASSWORD", ""),
+            sftp_root=os.getenv(
+                "SFTP_ROOT",
+                "/var/log/gestor-trackme/",
+            ).rstrip("/") or "/",
+            sftp_poll_interval_seconds=float(
+                os.getenv("SFTP_POLL_INTERVAL_SECONDS", "3")
+            ),
         )
 
     def validate(self) -> None:
@@ -68,3 +85,15 @@ class AppConfig:
             raise ValueError("API_RETRY_DELAY_SECONDS no puede ser negativo.")
         if not self.api_endpoint.startswith(("http://", "https://")):
             raise ValueError("TRACKNET_API_ENDPOINT debe ser una URL HTTP o HTTPS.")
+        if not self.sftp_host:
+            raise ValueError("SFTP_HOST no puede estar vacío.")
+        if not 1 <= self.sftp_port <= 65535:
+            raise ValueError("SFTP_PORT debe estar entre 1 y 65535.")
+        if self.sftp_poll_interval_seconds <= 0:
+            raise ValueError("SFTP_POLL_INTERVAL_SECONDS debe ser mayor que cero.")
+
+    def validate_sftp(self) -> None:
+        if not self.sftp_username:
+            raise ValueError("Configura SFTP_USERNAME en el archivo .env.")
+        if not self.sftp_password:
+            raise ValueError("Configura SFTP_PASSWORD en el archivo .env.")

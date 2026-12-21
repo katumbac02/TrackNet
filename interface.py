@@ -3,7 +3,7 @@ import queue
 import threading
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import messagebox, ttk
 from typing import Any, Callable
 from uuid import UUID
 
@@ -34,6 +34,9 @@ class DispatcherWindow:
         self.events: queue.Queue[dict] = queue.Queue()
         self.stop_event: threading.Event | None = None
         self.worker: threading.Thread | None = None
+        self.monitor_stop_event: threading.Event | None = None
+        self.monitor_worker: threading.Thread | None = None
+        self.monitoring = False
         self.active_processing_id: UUID | None = None
         self.positions_generation = 0
         self.positions_rows: list[dict] = []
@@ -41,9 +44,9 @@ class DispatcherWindow:
         self.position_details: dict[str, dict] = {}
         self.selected_file = tk.StringVar()
         self.status_text = tk.StringVar(value="Listo para procesar")
-        self.input_dir = Path(__file__).resolve().parent / "gestor"
+        self.input_dir = dispatcher.config.sftp_root
         self.file_status = tk.StringVar(value="Cargando archivos...")
-        self.file_paths: dict[str, Path] = {}
+        self.file_paths: dict[str, str] = {}
         self.stats = {
             "detectados": tk.StringVar(value="0"),
             "procesados": tk.StringVar(value="0"),
@@ -128,7 +131,7 @@ class DispatcherWindow:
         panel.pack(fill="both", expand=True)
         tk.Label(
             panel,
-            text="ENTRADA · ARCHIVOS",
+            text="ENTRADA · LOGS SFTP",
             font=("Segoe UI", 10, "bold"),
             fg=self.COLORS["navy"],
             bg=self.COLORS["surface"],
@@ -152,8 +155,8 @@ class DispatcherWindow:
         self.path_entry.pack(side="left", fill="x", expand=True, ipady=5)
         self.browse_button = self._button(
             path_row,
-            "Examinar",
-            self.select_file,
+            "Actualizar",
+            self.refresh_files,
             self.COLORS["blue"],
         )
         self.browse_button.pack(side="left", padx=(8, 0))
@@ -182,7 +185,7 @@ class DispatcherWindow:
             file_list_frame,
             columns=("name", "type"),
             show="headings",
-            selectmode="browse",
+            selectmode="extended",
         )
         self.file_tree.heading("name", text="Nombre")
         self.file_tree.heading("type", text="Tipo")
@@ -210,7 +213,7 @@ class DispatcherWindow:
         actions.pack(fill="x", padx=16, pady=(0, 14))
         self.process_button = self._button(
             actions,
-            "Procesar archivo",
+            "Iniciar seguimiento",
             self.start_processing,
             self.COLORS["blue"],
             state="disabled",
@@ -517,98 +520,70 @@ class DispatcherWindow:
             cursor="hand2" if state == "normal" else "arrow",
         )
 
-    def select_file(self) -> None:
-        path = filedialog.askopenfilename(
-            title="Seleccionar log GPS",
-            initialdir=str(self.input_dir),
-            filetypes=(("Todos los archivos", "*.*"),),
-        )
-        if path:
-            self.selected_file.set(str(Path(path)))
-            for item_id, file_path in self.file_paths.items():
-                if file_path == Path(path):
-                    self.file_tree.selection_set(item_id)
-                    self.file_tree.see(item_id)
-                    break
-            self._set_busy(False)
-
     def refresh_files(self) -> None:
-        selected_path = self.selected_file.get()
-        for item in self.file_tree.get_children():
-            self.file_tree.delete(item)
-        self.file_paths.clear()
-
-        try:
-            files = sorted(
-                (path for path in self.input_dir.iterdir() if path.is_file()),
-                key=lambda path: path.name.casefold(),
-            )
-        except OSError as exc:
-            self.file_status.set(f"No se pudo leer la carpeta: {exc}")
-            self.logger.exception("No se pudo listar %s", self.input_dir)
-            self._append_log(f"Error al listar archivos: {exc}")
-            self._set_busy(False)
+        if self.worker and self.worker.is_alive():
             return
+        self.file_status.set("Consultando logs en SFTP...")
+        self.browse_button.configure(state="disabled")
 
-        for index, file_path in enumerate(files):
-            item_id = str(index)
-            self.file_paths[item_id] = file_path
-            self.file_tree.insert(
-                "",
-                "end",
-                iid=item_id,
-                values=(file_path.name, file_path.suffix.lower() or "—"),
-            )
-            if selected_path and file_path == Path(selected_path):
-                self.file_tree.selection_set(item_id)
-                self.file_tree.see(item_id)
+        def load_files() -> None:
+            try:
+                files = self.dispatcher.list_sftp_logs()
+                self.events.put({"type": "sftp_files", "files": files})
+            except Exception as exc:
+                self.logger.exception("No se pudieron listar logs SFTP")
+                self.events.put({"type": "sftp_list_error", "message": str(exc)})
 
-        self.file_status.set(f"{len(files)} archivos encontrados")
-        self._set_busy(False)
+        threading.Thread(
+            target=load_files,
+            name="tracknet-sftp-list",
+            daemon=True,
+        ).start()
 
     def _file_selected(self, _event=None) -> None:
         selection = self.file_tree.selection()
         if not selection:
+            self.selected_file.set("")
             return
-        file_path = self.file_paths.get(selection[0])
-        if file_path is None:
-            return
-        self.selected_file.set(str(file_path))
-        if file_path.suffix.lower() == ".log":
-            self.status_text.set(f"Seleccionado: {file_path.name}")
-        else:
-            self.status_text.set(
-                f"{file_path.name}: selecciona un archivo .log para procesar"
-            )
+        selected_paths = [
+            self.file_paths[item_id]
+            for item_id in selection
+            if item_id in self.file_paths
+        ]
+        self.selected_file.set(f"{len(selected_paths)} log(s) seleccionado(s)")
+        self.status_text.set(
+            f"Seleccionados {len(selected_paths)} log(s) para seguimiento"
+        )
         self._set_busy(False)
 
     def _file_double_clicked(self, _event=None) -> None:
         self._file_selected()
 
     def start_processing(self) -> None:
-        selected = self.selected_file.get()
-        if not selected:
+        selected_paths = [
+            self.file_paths[item_id]
+            for item_id in self.file_tree.selection()
+            if item_id in self.file_paths
+        ]
+        if not selected_paths:
             messagebox.showwarning(
-                "Archivo requerido",
-                "Selecciona un archivo de log antes de procesar.",
+                "Logs requeridos",
+                "Selecciona uno o más logs SFTP para iniciar el seguimiento.",
                 parent=self.root,
             )
             return
-        if Path(selected).suffix.lower() != ".log":
-            messagebox.showwarning(
-                "Tipo de archivo no compatible",
-                "El parser solo procesa archivos .log.",
-                parent=self.root,
-            )
+        if self.monitor_worker and self.monitor_worker.is_alive():
             return
-        self.active_processing_id = None
-        self._start_worker(
-            lambda stop, emit: self.dispatcher.process_file(
-                Path(selected),
-                stop,
-                emit,
-            )
+        self.monitor_stop_event = threading.Event()
+        self.monitor_worker = threading.Thread(
+            target=self.dispatcher.monitor_sftp_logs,
+            args=(selected_paths, self.monitor_stop_event, self.events.put),
+            name="tracknet-sftp-monitor",
+            daemon=True,
         )
+        self.monitoring = True
+        self.monitor_worker.start()
+        self._set_monitoring(True)
 
     def send_selected(self) -> None:
         selection = self.history_tree.selection()
@@ -672,31 +647,27 @@ class DispatcherWindow:
     def stop_processing(self) -> None:
         if self.stop_event is not None:
             self.stop_event.set()
+        if self.monitor_stop_event is not None:
+            self.monitor_stop_event.set()
+        if (self.stop_event is not None) or (self.monitor_stop_event is not None):
             self.status_text.set("Deteniendo de forma segura...")
-            self._append_log(
-                "Solicitud de detención recibida; se completará la petición HTTP activa."
-            )
+            self._append_log("Solicitud de detención recibida.")
 
     def _set_busy(self, busy: bool) -> None:
-        selected_path = Path(self.selected_file.get()) if self.selected_file.get() else None
-        can_process = (
-            not busy
-            and selected_path is not None
-            and selected_path.is_file()
-            and selected_path.suffix.lower() == ".log"
-        )
+        selected = bool(self.file_tree.selection())
         self.process_button.configure(
-            state="normal" if can_process else "disabled"
+            state="normal" if selected and not busy and not self.monitoring else "disabled"
         )
-        self.browse_button.configure(state="disabled" if busy else "normal")
+        controls_disabled = busy or self.monitoring
+        self.browse_button.configure(
+            state="disabled" if controls_disabled else "normal"
+        )
         self.refresh_files_button.configure(
-            state="disabled" if busy else "normal"
+            state="disabled" if controls_disabled else "normal"
         )
-        if busy:
-            self.file_tree.state(["disabled"])
-        else:
-            self.file_tree.state(["!disabled"])
-        self.stop_button.configure(state="normal" if busy else "disabled")
+        self.stop_button.configure(
+            state="normal" if busy or self.monitoring else "disabled"
+        )
         if busy:
             self.send_button.configure(state="disabled")
             self.retry_button.configure(state="disabled")
@@ -705,6 +676,25 @@ class DispatcherWindow:
         else:
             self.progress.stop()
             self._history_selected()
+
+    def _set_monitoring(self, monitoring: bool) -> None:
+        selected = bool(self.file_tree.selection())
+        busy = self.worker is not None and self.worker.is_alive()
+        self.process_button.configure(
+            state="normal" if selected and not monitoring and not busy else "disabled"
+        )
+        self.monitoring = monitoring
+        self.file_tree.state(["disabled"] if monitoring else ["!disabled"])
+        controls_disabled = monitoring or busy
+        self.browse_button.configure(
+            state="disabled" if controls_disabled else "normal"
+        )
+        self.refresh_files_button.configure(
+            state="disabled" if controls_disabled else "normal"
+        )
+        self.stop_button.configure(
+            state="normal" if monitoring or busy else "disabled"
+        )
 
     def refresh_history(self) -> None:
         try:
@@ -788,7 +778,69 @@ class DispatcherWindow:
 
     def _handle_event(self, event: dict) -> None:
         event_type = event.get("type")
-        if event_type == "stage":
+        if event_type == "sftp_files":
+            selected_paths = {
+                self.file_paths[item_id]
+                for item_id in self.file_tree.selection()
+                if item_id in self.file_paths
+            }
+            for item in self.file_tree.get_children():
+                self.file_tree.delete(item)
+            self.file_paths.clear()
+            for index, remote_path in enumerate(event["files"]):
+                item_id = str(index)
+                self.file_paths[item_id] = remote_path
+                self.file_tree.insert(
+                    "",
+                    "end",
+                    iid=item_id,
+                    values=(
+                        remote_path.rsplit("/", 1)[-1],
+                        remote_path.rsplit("/", 2)[-2]
+                        if "/" in remote_path.strip("/")
+                        else ".log",
+                    ),
+                )
+                if remote_path in selected_paths:
+                    self.file_tree.selection_add(item_id)
+            self.file_status.set(f"{len(event['files'])} logs encontrados en SFTP")
+            self.browse_button.configure(state="normal")
+            self._file_selected()
+        elif event_type == "sftp_list_error":
+            self.file_status.set(f"No se pudo listar SFTP: {event['message']}")
+            self.browse_button.configure(state="normal")
+            self._append_log(f"Error al listar logs SFTP: {event['message']}")
+        elif event_type == "sftp_status":
+            self.status_text.set(event["message"])
+            self._append_log(event["message"])
+        elif event_type == "sftp_position":
+            try:
+                self.active_processing_id = UUID(event["processing_id"])
+            except ValueError:
+                self.active_processing_id = None
+            self.stats["detectados"].set("1")
+            self.stats["procesados"].set("1")
+            self.stats["enviados"].set("0")
+            self.stats["confirmados"].set("0")
+            self.status_text.set(
+                f"Nueva posición en la línea {event['line_number']}; "
+                "lista para envío manual."
+            )
+            self._append_log(
+                f"Nueva posición detectada en {event['remote_path']}, "
+                f"línea {event['line_number']}; pendiente de envío manual."
+            )
+            self._load_positions_async(event["output_path"])
+            self.refresh_history()
+        elif event_type == "sftp_error":
+            self.status_text.set(f"Error SFTP: {event['message']}")
+            self._append_log(f"Error SFTP: {event['message']}")
+        elif event_type == "sftp_finished":
+            self.monitoring = False
+            self._set_monitoring(False)
+            self.status_text.set(event["message"])
+            self._append_log(event["message"])
+        elif event_type == "stage":
             self.status_text.set(event["message"])
             self._append_log(event["message"])
         elif event_type == "parsed":
@@ -1014,14 +1066,22 @@ class DispatcherWindow:
         self.log_text.configure(state="disabled")
 
     def _on_close(self) -> None:
-        if self.worker and self.worker.is_alive():
+        if (
+            self.worker and self.worker.is_alive()
+        ) or (
+            self.monitor_worker and self.monitor_worker.is_alive()
+        ):
             self.stop_processing()
             self.root.after(100, self._wait_for_worker)
         else:
             self.root.destroy()
 
     def _wait_for_worker(self) -> None:
-        if self.worker and self.worker.is_alive():
+        if (
+            self.worker and self.worker.is_alive()
+        ) or (
+            self.monitor_worker and self.monitor_worker.is_alive()
+        ):
             self.root.after(100, self._wait_for_worker)
         else:
             self.root.destroy()

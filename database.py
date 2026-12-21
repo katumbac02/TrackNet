@@ -1,5 +1,6 @@
 import json
 from datetime import datetime
+from pathlib import PurePosixPath
 from typing import Any
 from uuid import UUID
 
@@ -128,6 +129,141 @@ class Database:
                 ON dispatcher_runs (started_at DESC)
                 """
             )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS dispatcher_sftp_cursors (
+                    remote_path TEXT PRIMARY KEY,
+                    byte_offset BIGINT NOT NULL,
+                    line_number BIGINT NOT NULL,
+                    parser_state JSONB NOT NULL DEFAULT '{}'::jsonb,
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS dispatcher_sftp_events (
+                    remote_path TEXT NOT NULL,
+                    byte_offset BIGINT NOT NULL,
+                    processing_id UUID NOT NULL
+                        REFERENCES dispatcher_runs(processing_id),
+                    PRIMARY KEY (remote_path, byte_offset)
+                )
+                """
+            )
+
+    @staticmethod
+    def _upsert_sftp_cursor(
+        connection: psycopg.Connection,
+        remote_path: str,
+        byte_offset: int,
+        line_number: int,
+        parser_state: dict[str, Any],
+    ) -> None:
+        connection.execute(
+            """
+            INSERT INTO dispatcher_sftp_cursors
+                (remote_path, byte_offset, line_number, parser_state)
+            VALUES (%s, %s, %s, %s::jsonb)
+            ON CONFLICT (remote_path) DO UPDATE
+            SET byte_offset = EXCLUDED.byte_offset,
+                line_number = EXCLUDED.line_number,
+                parser_state = EXCLUDED.parser_state,
+                updated_at = NOW()
+            """,
+            (
+                remote_path,
+                byte_offset,
+                line_number,
+                json.dumps(parser_state, ensure_ascii=False),
+            ),
+        )
+
+    def get_sftp_cursor(
+        self,
+        remote_path: str,
+    ) -> tuple[int, int, dict[str, Any]] | None:
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                SELECT byte_offset, line_number, parser_state
+                FROM dispatcher_sftp_cursors
+                WHERE remote_path = %s
+                """,
+                (remote_path,),
+            ).fetchone()
+        if row is None:
+            return None
+        parser_state = row[2]
+        if isinstance(parser_state, str):
+            parser_state = json.loads(parser_state)
+        if not isinstance(parser_state, dict):
+            raise ValueError(f"El estado SFTP guardado para {remote_path} no es válido.")
+        return int(row[0]), int(row[1]), parser_state
+
+    def save_sftp_cursor(
+        self,
+        remote_path: str,
+        byte_offset: int,
+        line_number: int,
+        parser_state: dict[str, Any],
+    ) -> None:
+        with self._connect() as connection:
+            self._upsert_sftp_cursor(
+                connection,
+                remote_path,
+                byte_offset,
+                line_number,
+                parser_state,
+            )
+
+    def record_sftp_position(
+        self,
+        processing_id: UUID,
+        remote_path: str,
+        byte_offset: int,
+        line_number: int,
+        parser_state: dict[str, Any],
+        output_path: str,
+    ) -> bool:
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO dispatcher_runs
+                    (processing_id, source_filename, source_path,
+                     output_path, total_records, status)
+                VALUES (%s, %s, %s, %s, 1, 'parsed')
+                """,
+                (
+                    processing_id,
+                    PurePosixPath(remote_path).name,
+                    remote_path,
+                    output_path,
+                ),
+            )
+            inserted = connection.execute(
+                """
+                INSERT INTO dispatcher_sftp_events
+                    (remote_path, byte_offset, processing_id)
+                VALUES (%s, %s, %s)
+                ON CONFLICT (remote_path, byte_offset) DO NOTHING
+                RETURNING processing_id
+                """,
+                (remote_path, byte_offset, processing_id),
+            ).fetchone()
+            if inserted is None:
+                connection.execute(
+                    "DELETE FROM dispatcher_runs WHERE processing_id = %s",
+                    (processing_id,),
+                )
+            self._upsert_sftp_cursor(
+                connection,
+                remote_path,
+                byte_offset,
+                line_number,
+                parser_state,
+            )
+            return inserted is not None
 
     @staticmethod
     def _passenger_total(

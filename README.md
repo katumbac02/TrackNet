@@ -21,12 +21,12 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Edita `.env` y asigna `TRACKNET_API_KEY` con la clave entregada por el proveedor
-del API, además del usuario, contraseña y base de datos PostgreSQL local. La
-clave es obligatoria; no la compartas ni la guardes en el repositorio. Crea la
-base antes de iniciar la aplicación, por ejemplo con `createdb tracknet` o
-desde `psql`. El Dispatcher crea las tablas al conectarse; `schema.sql` también
-contiene el DDL para una instalación manual.
+Edita `.env` y configura `TRACKNET_API_KEY`, la conexión PostgreSQL y
+`SFTP_PASSWORD` con las credenciales entregadas por tus administradores. No
+compartas las claves ni las guardes en el repositorio. Crea la base antes de
+iniciar la aplicación, por ejemplo con `createdb tracknet` o desde `psql`. El
+Dispatcher crea las tablas al conectarse; `schema.sql` también contiene el DDL
+para una instalación manual.
 
 ## Ejecución
 
@@ -34,15 +34,28 @@ contiene el DDL para una instalación manual.
 python main.py
 ```
 
-El Dashboard permite seleccionar un `.log`, procesarlo y luego enviarlo con
-acciones separadas. **Procesar archivo** solo ejecuta el parser y guarda el
-resultado; **Enviar posiciones seleccionadas** inicia los POST después de que
-el usuario lo indique. La pestaña **Posiciones procesadas** muestra las filas
-del resultado y, con doble clic, todos los campos JSON de cada posición. Los
-errores parciales pueden reintentarse desde el historial. El procesamiento,
-la lectura de posiciones y la comunicación HTTP ocurren fuera del hilo visual;
-la ventana sigue respondiendo. Al detener, el parser se cancela de inmediato y
-una petición HTTP activa concluye dentro del timeout configurado.
+El Dashboard lista recursivamente los `.log` de la ruta SFTP configurada.
+Selecciona uno o varios archivos (Ctrl/Shift) y pulsa **Iniciar seguimiento**.
+Solo se vigilan los archivos seleccionados; para incluir logs nuevos de otra
+carpeta diaria, detén el seguimiento, actualiza la lista y vuelve a iniciarlo
+con la nueva selección.
+
+Al comenzar a vigilar un archivo por primera vez, TrackNet guarda su posición
+actual al final y procesa únicamente líneas completas agregadas después de ese
+momento. El byte y número de línea procesados se persisten en PostgreSQL, por lo
+que el seguimiento puede reanudarse tras reiniciar la aplicación. Cada evento
+de posición detectado crea un registro en el historial listo para envío manual;
+no se envía al API automáticamente. **Enviar posiciones seleccionadas** inicia
+los POST solo después de que el usuario lo indique. Usa **Detener** para parar
+el sondeo.
+
+SFTP no ofrece notificaciones de cambios en este flujo, así que los archivos
+seleccionados se consultan cada 3 segundos por defecto. El intervalo se cambia
+con `SFTP_POLL_INTERVAL_SECONDS`. La pestaña **Posiciones procesadas** muestra
+las filas del resultado y, con doble clic, todos los campos JSON de cada
+posición. Los errores parciales pueden reintentarse desde el historial.
+El seguimiento y la comunicación HTTP ocurren fuera del hilo visual; la
+ventana sigue respondiendo.
 
 Los eventos `54` del log alimentan `pasajeros_a_bordo` con
 `CantidadPasajeros`. Según la asignación indicada, `PasajerosSuben` se guarda
@@ -107,9 +120,14 @@ Variables principales en `.env`:
 | `PARSER_PATH` | Ruta al parser existente |
 | `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | Conexión PostgreSQL |
 | `PGSSLMODE` | Modo SSL de PostgreSQL |
+| `SFTP_HOST`, `SFTP_PORT`, `SFTP_USERNAME`, `SFTP_PASSWORD` | Acceso al servidor SFTP |
+| `SFTP_ROOT` | Ruta remota que contiene los logs y carpetas diarias |
+| `SFTP_POLL_INTERVAL_SECONDS` | Intervalo de sondeo en segundos |
 
 La API key y las contraseñas se leen del entorno o `.env`; no se guardan en el
-código ni se escriben en los logs. Los eventos de diagnóstico se escriben en
+código ni se escriben en los logs. El host SFTP debe estar registrado en el
+`known_hosts` del usuario de Windows para validar su identidad; la aplicación
+rechaza claves de host desconocidas. Los eventos de diagnóstico se escriben en
 `logs/dispatcher.log`.
 
 ## Auditoría
@@ -123,6 +141,10 @@ código ni se escriben en los logs. Los eventos de diagnóstico se escriben en
   `paneles` se guardan en JSONB; `paneles` admite el objeto del panel frontal.
   Esta tabla solo recibe filas si la API responde HTTP 2xx y `ok` booleano
   `true`.
+- `dispatcher_sftp_cursors`: byte, número de línea y estado del parser por log
+  remoto seleccionado.
+- `dispatcher_sftp_events`: relación idempotente entre una línea de posición
+  remota y su registro listo para envío.
 
 El payload y las respuestas de cada intento se conservan para auditoría,
 incluidos rechazos y errores. Las posiciones se insertan después de la

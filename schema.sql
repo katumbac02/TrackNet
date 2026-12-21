@@ -70,3 +70,18 @@ ALTER TABLE dispatcher_positions
 
 CREATE INDEX IF NOT EXISTS dispatcher_runs_started_at_idx
     ON dispatcher_runs (started_at DESC);
+
+CREATE TABLE IF NOT EXISTS dispatcher_sftp_cursors (
+    remote_path TEXT PRIMARY KEY,
+    byte_offset BIGINT NOT NULL,
+    line_number BIGINT NOT NULL,
+    parser_state JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS dispatcher_sftp_events (
+    remote_path TEXT NOT NULL,
+    byte_offset BIGINT NOT NULL,
+    processing_id UUID NOT NULL REFERENCES dispatcher_runs(processing_id),
+    PRIMARY KEY (remote_path, byte_offset)
+);

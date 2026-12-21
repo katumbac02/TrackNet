@@ -1,15 +1,22 @@
+import hashlib
 import json
 import logging
 import subprocess
 import sys
 import threading
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 from uuid import UUID, uuid4
 
 from api_client import ApiClient, ApiResult
 from config import AppConfig
 from database import Database
+from parse_gestor_trackme import (
+    build_positions_output,
+    int_or_none,
+    parse_store_values,
+)
+from sftp_source import SftpLogSource
 
 
 UpdateCallback = Callable[[dict[str, Any]], None]
@@ -39,6 +46,244 @@ class Dispatcher:
         self.database = database
         self.api_client = api_client
         self.logger = logger
+
+    def list_sftp_logs(self) -> list[str]:
+        return SftpLogSource(self.config).list_logs()
+
+    def monitor_sftp_logs(
+        self,
+        remote_paths: list[str],
+        stop_event: threading.Event,
+        emit: UpdateCallback,
+    ) -> None:
+        if not remote_paths:
+            raise ValueError("Selecciona al menos un log SFTP para monitorear.")
+        source = SftpLogSource(self.config)
+        emit(
+            {
+                "type": "sftp_status",
+                "message": f"Monitoreando {len(remote_paths)} log(s) SFTP...",
+            }
+        )
+        try:
+            while not stop_event.is_set():
+                try:
+                    with source.connected() as sftp:
+                        for remote_path in remote_paths:
+                            if stop_event.is_set():
+                                break
+                            try:
+                                cursor = self.database.get_sftp_cursor(remote_path)
+                                size = source.file_size(sftp, remote_path)
+                                if cursor is None:
+                                    existing_lines = source.count_lines(
+                                        sftp,
+                                        remote_path,
+                                        size,
+                                    )
+                                    self.database.save_sftp_cursor(
+                                        remote_path,
+                                        size,
+                                        existing_lines,
+                                        {},
+                                    )
+                                    emit(
+                                        {
+                                            "type": "sftp_status",
+                                            "message": (
+                                                f"{remote_path}: punto de inicio "
+                                                "guardado al final del archivo; "
+                                                "se procesarán solo líneas nuevas."
+                                            ),
+                                        }
+                                    )
+                                    continue
+
+                                offset, line_number, parser_state = cursor
+                                if size < offset:
+                                    self.logger.warning(
+                                        "El log SFTP se truncó: %s (%s < %s)",
+                                        remote_path,
+                                        size,
+                                        offset,
+                                    )
+                                    offset = 0
+                                    line_number = 0
+                                    parser_state = {}
+                                    self.database.save_sftp_cursor(
+                                        remote_path,
+                                        offset,
+                                        line_number,
+                                        parser_state,
+                                    )
+                                    emit(
+                                        {
+                                            "type": "sftp_status",
+                                            "message": (
+                                                f"{remote_path}: el archivo se "
+                                                "reinició; se retomará desde el inicio."
+                                            ),
+                                        }
+                                    )
+
+                                for _, line_end, line in source.iter_complete_lines(
+                                    sftp,
+                                    remote_path,
+                                    offset,
+                                ):
+                                    if stop_event.is_set():
+                                        break
+                                    line_number += 1
+                                    parser_state = self._advance_sftp_state(
+                                        line,
+                                        parser_state,
+                                    )
+                                    event = parse_store_values(line)
+                                    position = self._position_from_sftp_event(
+                                        event,
+                                        parser_state,
+                                        remote_path,
+                                    )
+                                    if position is None:
+                                        self.database.save_sftp_cursor(
+                                            remote_path,
+                                            line_end,
+                                            line_number,
+                                            parser_state,
+                                        )
+                                        continue
+
+                                    processing_id = uuid4()
+                                    output_path = self._write_sftp_position(
+                                        remote_path,
+                                        line_end,
+                                        position,
+                                    )
+                                    created = self.database.record_sftp_position(
+                                        processing_id,
+                                        remote_path,
+                                        line_end,
+                                        line_number,
+                                        parser_state,
+                                        str(output_path),
+                                    )
+                                    if created:
+                                        emit(
+                                            {
+                                                "type": "sftp_position",
+                                                "processing_id": str(processing_id),
+                                                "output_path": str(output_path),
+                                                "remote_path": remote_path,
+                                                "line_number": line_number,
+                                                "total_records": 1,
+                                            }
+                                        )
+                            except OSError as exc:
+                                self.logger.exception(
+                                    "No se pudo leer el log SFTP %s",
+                                    remote_path,
+                                )
+                                emit(
+                                    {
+                                        "type": "sftp_error",
+                                        "message": f"{remote_path}: {exc}",
+                                    }
+                                )
+                except Exception as exc:
+                    self.logger.exception("Error de conexión al SFTP")
+                    emit(
+                        {
+                            "type": "sftp_error",
+                            "message": f"Error de conexión SFTP: {exc}",
+                        }
+                    )
+                stop_event.wait(self.config.sftp_poll_interval_seconds)
+        finally:
+            emit(
+                {
+                    "type": "sftp_finished",
+                    "message": "Seguimiento SFTP detenido.",
+                }
+            )
+
+    @staticmethod
+    def _advance_sftp_state(
+        line: str,
+        parser_state: dict[str, Any],
+    ) -> dict[str, Any]:
+        state = dict(parser_state)
+        event = parse_store_values(line)
+        if not event:
+            return state
+        event_id = int_or_none(event.get("IdEvento"))
+        for field, state_key in (
+            ("LegajoConductor", "legajo"),
+            ("TurnoTeoricoId", "turno"),
+            ("CantidadPasajeros", "pasajeros"),
+            ("PasajerosSuben", "suben"),
+            ("PasajerosBajan", "bajan"),
+        ):
+            value = int_or_none(event.get(field))
+            if value is not None and (
+                field not in {"LegajoConductor", "TurnoTeoricoId"} or value > 0
+            ):
+                state[state_key] = value
+        if event_id == 54:
+            state["passenger_event"] = True
+        return state
+
+    @staticmethod
+    def _position_from_sftp_event(
+        event: dict[str, str] | None,
+        parser_state: dict[str, Any],
+        remote_path: str,
+    ) -> dict[str, Any] | None:
+        if not event or int_or_none(event.get("IdEvento")) != 1:
+            return None
+        event = dict(event)
+        if not int_or_none(event.get("LegajoConductor")):
+            if parser_state.get("legajo") is not None:
+                event["LegajoConductor"] = str(parser_state["legajo"])
+        if not int_or_none(event.get("TurnoTeoricoId")):
+            if parser_state.get("turno") is not None:
+                event["TurnoTeoricoId"] = str(parser_state["turno"])
+
+        file_stem = PurePosixPath(remote_path).stem
+        envio_id = (
+            file_stem[: -len("_index_0")]
+            if file_stem.endswith("_index_0")
+            else file_stem
+        )
+        result = build_positions_output([event], envio_id)
+        if not result["posiciones"]:
+            return None
+        position = result["posiciones"][0]
+        if "CantidadPasajeros" not in event and parser_state.get("pasajeros") is not None:
+            position["pasajeros_a_bordo"] = parser_state["pasajeros"]
+        if parser_state.get("passenger_event"):
+            doors = position["puertas"]
+            doors[0]["subidas"] = parser_state.get("suben", 0)
+            doors[1]["bajadas"] = parser_state.get("bajan", 0)
+            parser_state["passenger_event"] = False
+        return result
+
+    def _write_sftp_position(
+        self,
+        remote_path: str,
+        byte_offset: int,
+        payload: dict[str, Any],
+    ) -> Path:
+        path_hash = hashlib.sha256(remote_path.encode("utf-8")).hexdigest()[:16]
+        output_path = (
+            self.config.output_dir
+            / "sftp"
+            / path_hash
+            / f"{byte_offset}.json"
+        )
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        with output_path.open("w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=2, ensure_ascii=False)
+        return output_path
 
     def process_file(
         self,
