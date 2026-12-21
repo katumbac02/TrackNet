@@ -121,14 +121,18 @@ Variables principales en `.env`:
 | `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | Conexión PostgreSQL |
 | `PGSSLMODE` | Modo SSL de PostgreSQL |
 | `SFTP_HOST`, `SFTP_PORT`, `SFTP_USERNAME`, `SFTP_PASSWORD` | Acceso al servidor SFTP |
+| `SFTP_HOST_KEY_SHA256` | Huella SHA-256 del host, si no está en `known_hosts` |
 | `SFTP_ROOT` | Ruta remota que contiene los logs y carpetas diarias |
 | `SFTP_POLL_INTERVAL_SECONDS` | Intervalo de sondeo en segundos |
 
 La API key y las contraseñas se leen del entorno o `.env`; no se guardan en el
-código ni se escriben en los logs. El host SFTP debe estar registrado en el
-`known_hosts` del usuario de Windows para validar su identidad; la aplicación
-rechaza claves de host desconocidas. Los eventos de diagnóstico se escriben en
-`logs/dispatcher.log`.
+código ni se escriben en los logs. En la primera conexión, TrackNet muestra la
+huella SSH del servidor y solicita confirmación. Compárala con la que muestra
+WinSCP o con la confirmada por el administrador antes de aceptarla. La clave
+aceptada se guarda en `%APPDATA%\TrackNet\sftp_known_hosts`; los cambios de
+clave posteriores se rechazan. Para despliegues sin confirmación interactiva,
+configura `SFTP_HOST_KEY_SHA256` con una huella verificada. Los eventos de
+diagnóstico se escriben en `logs/dispatcher.log`.
 
 ## Auditoría
 

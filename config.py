@@ -16,6 +16,13 @@ def _project_path(value: str) -> Path:
     return path.resolve()
 
 
+def _sftp_known_hosts_path() -> Path:
+    app_data = os.getenv("APPDATA")
+    if app_data:
+        return Path(app_data) / "TrackNet" / "sftp_known_hosts"
+    return Path.home() / ".tracknet" / "sftp_known_hosts"
+
+
 @dataclass(frozen=True)
 class AppConfig:
     api_endpoint: str
@@ -35,6 +42,8 @@ class AppConfig:
     sftp_port: int
     sftp_username: str
     sftp_password: str
+    sftp_host_key_sha256: str
+    sftp_known_hosts_path: Path
     sftp_root: str
     sftp_poll_interval_seconds: float
 
@@ -65,6 +74,8 @@ class AppConfig:
             sftp_port=int(os.getenv("SFTP_PORT", "22")),
             sftp_username=os.getenv("SFTP_USERNAME", "consorcio123").strip(),
             sftp_password=os.getenv("SFTP_PASSWORD", ""),
+            sftp_host_key_sha256=os.getenv("SFTP_HOST_KEY_SHA256", "").strip(),
+            sftp_known_hosts_path=_sftp_known_hosts_path(),
             sftp_root=os.getenv(
                 "SFTP_ROOT",
                 "/var/log/gestor-trackme/",

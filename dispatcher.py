@@ -16,7 +16,7 @@ from parse_gestor_trackme import (
     int_or_none,
     parse_store_values,
 )
-from sftp_source import SftpLogSource
+from sftp_source import HostKeyConfirmation, SftpLogSource
 
 
 UpdateCallback = Callable[[dict[str, Any]], None]
@@ -47,18 +47,22 @@ class Dispatcher:
         self.api_client = api_client
         self.logger = logger
 
-    def list_sftp_logs(self) -> list[str]:
-        return SftpLogSource(self.config).list_logs()
+    def list_sftp_logs(
+        self,
+        confirm_host_key: HostKeyConfirmation | None = None,
+    ) -> list[str]:
+        return SftpLogSource(self.config, confirm_host_key).list_logs()
 
     def monitor_sftp_logs(
         self,
         remote_paths: list[str],
         stop_event: threading.Event,
         emit: UpdateCallback,
+        confirm_host_key: HostKeyConfirmation | None = None,
     ) -> None:
         if not remote_paths:
             raise ValueError("Selecciona al menos un log SFTP para monitorear.")
-        source = SftpLogSource(self.config)
+        source = SftpLogSource(self.config, confirm_host_key)
         emit(
             {
                 "type": "sftp_status",

@@ -1,9 +1,19 @@
+import base64
+import hashlib
 import io
+import tempfile
 import unittest
+from pathlib import Path
+
+import paramiko
 
 from dispatcher import Dispatcher
 from parse_gestor_trackme import parse_store_values
-from sftp_source import SftpLogSource
+from sftp_source import (
+    ConfirmHostKeyPolicy,
+    Sha256HostKeyPolicy,
+    SftpLogSource,
+)
 
 
 class FakeSftpFile(io.BytesIO):
@@ -25,6 +35,61 @@ class FakeSftp:
 
 
 class SftpSourceTests(unittest.TestCase):
+    def test_confirmed_host_key_is_saved_for_future_connections(self):
+        key = paramiko.Ed25519Key.generate()
+        client = paramiko.SSHClient()
+        with tempfile.TemporaryDirectory() as directory:
+            known_hosts_path = Path(directory) / "sftp_known_hosts"
+            known_hosts_path.touch()
+            client.load_host_keys(str(known_hosts_path))
+
+            def confirm(hostname: str, fingerprint: str) -> bool:
+                return hostname == "sftp.example" and fingerprint.startswith("SHA256:")
+
+            policy = ConfirmHostKeyPolicy(
+                known_hosts_path,
+                confirm,
+            )
+
+            policy.missing_host_key(client, "sftp.example", key)
+
+            self.assertIn("sftp.example", known_hosts_path.read_text())
+
+    def test_unconfirmed_host_key_is_not_saved(self):
+        key = paramiko.Ed25519Key.generate()
+        client = paramiko.SSHClient()
+        with tempfile.TemporaryDirectory() as directory:
+            known_hosts_path = Path(directory) / "sftp_known_hosts"
+            known_hosts_path.touch()
+            client.load_host_keys(str(known_hosts_path))
+
+            def reject(hostname: str, fingerprint: str) -> bool:
+                return hostname != "sftp.example" or not fingerprint
+
+            policy = ConfirmHostKeyPolicy(
+                known_hosts_path,
+                reject,
+            )
+
+            with self.assertRaises(paramiko.SSHException):
+                policy.missing_host_key(client, "sftp.example", key)
+
+            self.assertEqual(known_hosts_path.read_text(), "")
+
+    def test_sha256_host_key_policy_accepts_only_configured_fingerprint(self):
+        key = paramiko.Ed25519Key.generate()
+        fingerprint = base64.b64encode(
+            hashlib.sha256(key.asbytes()).digest()
+        ).decode("ascii").rstrip("=")
+        policy = Sha256HostKeyPolicy(f"SHA256:{fingerprint}")
+        client = paramiko.SSHClient()
+
+        policy.missing_host_key(client, "sftp.example", key)
+        with self.assertRaises(paramiko.SSHException):
+            Sha256HostKeyPolicy(
+                "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+            ).missing_host_key(client, "sftp.example", key)
+
     def test_reads_only_complete_lines_after_saved_byte_offset(self):
         first_line = b"old line\n"
         new_line = b"new event\n"

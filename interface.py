@@ -528,7 +528,9 @@ class DispatcherWindow:
 
         def load_files() -> None:
             try:
-                files = self.dispatcher.list_sftp_logs()
+                files = self.dispatcher.list_sftp_logs(
+                    self._confirm_sftp_host_key
+                )
                 self.events.put({"type": "sftp_files", "files": files})
             except Exception as exc:
                 self.logger.exception("No se pudieron listar logs SFTP")
@@ -577,13 +579,33 @@ class DispatcherWindow:
         self.monitor_stop_event = threading.Event()
         self.monitor_worker = threading.Thread(
             target=self.dispatcher.monitor_sftp_logs,
-            args=(selected_paths, self.monitor_stop_event, self.events.put),
+            args=(
+                selected_paths,
+                self.monitor_stop_event,
+                self.events.put,
+                self._confirm_sftp_host_key,
+            ),
             name="tracknet-sftp-monitor",
             daemon=True,
         )
         self.monitoring = True
         self.monitor_worker.start()
         self._set_monitoring(True)
+
+    def _confirm_sftp_host_key(self, hostname: str, fingerprint: str) -> bool:
+        response: queue.Queue[bool] = queue.Queue(maxsize=1)
+        self.events.put(
+            {
+                "type": "sftp_confirm_host_key",
+                "hostname": hostname,
+                "fingerprint": fingerprint,
+                "response": response,
+            }
+        )
+        try:
+            return response.get(timeout=180)
+        except queue.Empty:
+            return False
 
     def send_selected(self) -> None:
         selection = self.history_tree.selection()
@@ -778,7 +800,20 @@ class DispatcherWindow:
 
     def _handle_event(self, event: dict) -> None:
         event_type = event.get("type")
-        if event_type == "sftp_files":
+        if event_type == "sftp_confirm_host_key":
+            accepted = messagebox.askyesno(
+                "Confirmar clave del servidor SFTP",
+                (
+                    f"El servidor {event['hostname']} presenta esta huella:\n\n"
+                    f"{event['fingerprint']}\n\n"
+                    "Compárala con la huella del servidor que muestra WinSCP "
+                    "o que confirmó el administrador. ¿Confiar en esta clave "
+                    "y guardarla para próximas conexiones?"
+                ),
+                parent=self.root,
+            )
+            event["response"].put(accepted)
+        elif event_type == "sftp_files":
             selected_paths = {
                 self.file_paths[item_id]
                 for item_id in self.file_tree.selection()
