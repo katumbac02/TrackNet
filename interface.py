@@ -149,6 +149,79 @@ class DispatcherWindow:
             fg=self.COLORS["navy"],
             bg=self.COLORS["surface"],
         ).pack(anchor="w", padx=16, pady=(14, 7))
+        actions_viewport = tk.Frame(panel, bg=self.COLORS["surface"], height=150)
+        actions_viewport.pack(fill="x", padx=16, pady=(0, 10))
+        actions_viewport.pack_propagate(False)
+        self.actions_canvas = tk.Canvas(
+            actions_viewport,
+            height=150,
+            bg=self.COLORS["surface"],
+            highlightthickness=0,
+            borderwidth=0,
+        )
+        actions_scrollbar = ttk.Scrollbar(
+            actions_viewport,
+            orient="vertical",
+            command=self.actions_canvas.yview,
+        )
+        self.actions_canvas.configure(yscrollcommand=actions_scrollbar.set)
+        self.actions_canvas.pack(side="left", fill="both", expand=True)
+        actions_scrollbar.pack(side="right", fill="y")
+        actions = tk.Frame(self.actions_canvas, bg=self.COLORS["surface"])
+        self.actions_canvas_window = self.actions_canvas.create_window(
+            (0, 0),
+            window=actions,
+            anchor="nw",
+        )
+        actions.bind("<Configure>", self._update_actions_scroll_region)
+        self.actions_canvas.bind("<Configure>", self._resize_actions_content)
+        self.process_button = self._button(
+            actions,
+            "Iniciar seguimiento",
+            self.start_processing,
+            self.COLORS["blue"],
+            state="disabled",
+        )
+        self.process_button.pack(fill="x", pady=(0, 6))
+        self.reset_cursor_button = self._button(
+            actions,
+            "Reprocesar historial seleccionado",
+            self.reset_selected_sftp_cursors,
+            "#8f5b2b",
+            state="disabled",
+        )
+        #self.reset_cursor_button.pack(fill="x", pady=(0, 6))
+        self.send_button = self._button(
+            actions,
+            "Enviar posiciones seleccionadas",
+            self.send_selected,
+            self.COLORS["green"],
+            state="disabled",
+        )
+        self.send_button.pack(fill="x", pady=(0, 6))
+        self.auto_send_button = self._button(
+            actions,
+            "Activar envío automático",
+            self.toggle_auto_send,
+            "#16825d",
+        )
+        self.auto_send_button.pack(fill="x", pady=(0, 6))
+        self.stop_button = self._button(
+            actions,
+            "Detener",
+            self.stop_processing,
+            "#6b778c",
+            state="disabled",
+        )
+        self.stop_button.pack(fill="x", pady=(0, 6))
+        self.retry_button = self._button(
+            actions,
+            "Reintentar envío seleccionado",
+            self.retry_selected,
+            self.COLORS["green"],
+            state="disabled",
+        )
+        self.retry_button.pack(fill="x")
         tk.Label(
             panel,
             text=str(self.input_dir),
@@ -232,80 +305,6 @@ class DispatcherWindow:
             fg=self.COLORS["muted"],
             bg=self.COLORS["surface"],
         ).pack(anchor="w", padx=16, pady=(0, 8))
-
-        actions_viewport = tk.Frame(panel, bg=self.COLORS["surface"], height=150)
-        actions_viewport.pack(fill="x", padx=16, pady=(0, 14))
-        actions_viewport.pack_propagate(False)
-        self.actions_canvas = tk.Canvas(
-            actions_viewport,
-            height=150,
-            bg=self.COLORS["surface"],
-            highlightthickness=0,
-            borderwidth=0,
-        )
-        actions_scrollbar = ttk.Scrollbar(
-            actions_viewport,
-            orient="vertical",
-            command=self.actions_canvas.yview,
-        )
-        self.actions_canvas.configure(yscrollcommand=actions_scrollbar.set)
-        self.actions_canvas.pack(side="left", fill="both", expand=True)
-        actions_scrollbar.pack(side="right", fill="y")
-        actions = tk.Frame(self.actions_canvas, bg=self.COLORS["surface"])
-        self.actions_canvas_window = self.actions_canvas.create_window(
-            (0, 0),
-            window=actions,
-            anchor="nw",
-        )
-        actions.bind("<Configure>", self._update_actions_scroll_region)
-        self.actions_canvas.bind("<Configure>", self._resize_actions_content)
-        self.process_button = self._button(
-            actions,
-            "Iniciar seguimiento",
-            self.start_processing,
-            self.COLORS["blue"],
-            state="disabled",
-        )
-        self.process_button.pack(fill="x", pady=(0, 6))
-        self.reset_cursor_button = self._button(
-            actions,
-            "Reprocesar historial seleccionado",
-            self.reset_selected_sftp_cursors,
-            "#8f5b2b",
-            state="disabled",
-        )
-        self.reset_cursor_button.pack(fill="x", pady=(0, 6))
-        self.send_button = self._button(
-            actions,
-            "Enviar posiciones seleccionadas",
-            self.send_selected,
-            self.COLORS["green"],
-            state="disabled",
-        )
-        self.send_button.pack(fill="x", pady=(0, 6))
-        self.auto_send_button = self._button(
-            actions,
-            "Activar envío automático",
-            self.toggle_auto_send,
-            "#16825d",
-        )
-        self.auto_send_button.pack(fill="x", pady=(0, 6))
-        self.stop_button = self._button(
-            actions,
-            "Detener",
-            self.stop_processing,
-            "#6b778c",
-            state="disabled",
-        )
-        self.stop_button.pack(fill="x", pady=(0, 6))
-        self.retry_button = self._button(
-            actions,
-            "Reintentar envío seleccionado",
-            self.retry_selected,
-            self.COLORS["green"],
-            state="disabled",
-        )
-        self.retry_button.pack(fill="x")
 
         status_panel = self._surface(self.right_column)
         status_panel.pack(fill="x", pady=(0, 12))
@@ -1223,6 +1222,10 @@ class DispatcherWindow:
 
     def _positions_selected(self, _event=None) -> None:
         self._history_selected()
+
+    def _select_all_positions(self, _event=None) -> str:
+        self.positions_tree.selection_set(self.positions_tree.get_children())
+        return "break"
 
     def _poll_events(self) -> None:
         try:
