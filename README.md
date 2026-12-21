@@ -59,9 +59,10 @@ Con doble clic se ve el contenido completo de la línea.
 
 SFTP no ofrece notificaciones de cambios en este flujo, así que los archivos
 seleccionados se consultan cada 3 segundos por defecto. El intervalo se cambia
-con `SFTP_POLL_INTERVAL_SECONDS`. La pestaña **Posiciones procesadas** muestra
-las filas del resultado y, con doble clic, todos los campos JSON de cada
-posición. Los errores parciales pueden reintentarse desde el historial.
+con `SFTP_POLL_INTERVAL_SECONDS`. La pestaña **Posiciones procesadas** acumula
+todas las posiciones detectadas durante el seguimiento actual, no solo la
+última. Con doble clic muestra todos los campos JSON de cada posición. Los
+errores parciales pueden reintentarse desde el historial.
 El seguimiento y la comunicación HTTP ocurren fuera del hilo visual; la
 ventana sigue respondiendo.
 

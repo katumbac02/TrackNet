@@ -204,6 +204,7 @@ class Dispatcher:
                                                     "type": "sftp_position",
                                                     "processing_id": str(processing_id),
                                                     "output_path": str(output_path),
+                                                    "position": position,
                                                     "remote_path": remote_path,
                                                     "line_number": line_number,
                                                     "total_records": 1,

@@ -44,7 +44,6 @@ class DispatcherWindow:
         self.sftp_line_details: dict[str, dict[str, Any]] = {}
         self.sftp_positions_detected = 0
         self.sftp_refresh_pending = False
-        self.latest_sftp_output_path: str | None = None
         self.active_processing_id: UUID | None = None
         self.positions_generation = 0
         self.positions_rows: list[dict] = []
@@ -685,7 +684,13 @@ class DispatcherWindow:
         with self.monitored_paths_lock:
             self.monitored_paths = set(selected_paths)
         self.sftp_positions_detected = 0
-        self.latest_sftp_output_path = None
+        self.positions_generation += 1
+        self.positions_rows.clear()
+        self.position_render_offset = 0
+        self.position_details.clear()
+        for item in self.positions_tree.get_children():
+            self.positions_tree.delete(item)
+        self.positions_count.set("Aún no hay posiciones cargadas")
         for key in ("detectados", "procesados", "enviados", "confirmados"):
             self.stats[key].set("0")
         self.monitor_stop_event = threading.Event()
@@ -1046,8 +1051,29 @@ class DispatcherWindow:
                 self.active_processing_id = UUID(event["processing_id"])
             except ValueError:
                 self.active_processing_id = None
+            payload = event.get("position")
+            positions = (
+                payload.get("posiciones")
+                if isinstance(payload, dict)
+                else None
+            )
+            if not isinstance(positions, list) or any(
+                not isinstance(position, dict) for position in positions
+            ):
+                message = "El evento SFTP no contiene posiciones válidas."
+                self.logger.error(message)
+                self.status_text.set(message)
+                self._append_log(message)
+                return
+            first_new_position = len(self.positions_rows)
+            self.positions_rows.extend(positions)
+            self.position_render_offset = first_new_position
+            self._render_positions_batch(self.positions_generation)
+            self.positions_count.set(
+                f"{len(self.positions_rows):,} posiciones procesadas durante "
+                "el seguimiento · doble clic para ver el detalle completo"
+            )
             self.sftp_positions_detected += 1
-            self.latest_sftp_output_path = event["output_path"]
             self.stats["detectados"].set(str(self.sftp_positions_detected))
             self.stats["procesados"].set(str(self.sftp_positions_detected))
             self.status_text.set(
@@ -1056,7 +1082,7 @@ class DispatcherWindow:
             )
             if not self.sftp_refresh_pending:
                 self.sftp_refresh_pending = True
-                self.root.after(300, self._refresh_latest_sftp_position)
+                self.root.after(300, self._refresh_sftp_history)
         elif event_type == "sftp_line":
             self._add_sftp_line(event)
         elif event_type == "sftp_error":
@@ -1204,10 +1230,8 @@ class DispatcherWindow:
             daemon=True,
         ).start()
 
-    def _refresh_latest_sftp_position(self) -> None:
+    def _refresh_sftp_history(self) -> None:
         self.sftp_refresh_pending = False
-        if self.latest_sftp_output_path:
-            self._load_positions_async(self.latest_sftp_output_path)
         self.refresh_history()
 
     def _render_positions_batch(self, generation: int) -> None:
