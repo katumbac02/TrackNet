@@ -153,23 +153,6 @@ class SftpLogSource:
         return int(sftp.stat(remote_path).st_size)
 
     @staticmethod
-    def count_lines(
-        sftp: paramiko.SFTPClient,
-        remote_path: str,
-        byte_limit: int,
-    ) -> int:
-        line_count = 0
-        bytes_read = 0
-        with sftp.open(remote_path, "rb") as remote_file:
-            while bytes_read < byte_limit:
-                chunk = remote_file.read(min(65536, byte_limit - bytes_read))
-                if not chunk:
-                    break
-                line_count += chunk.count(b"\n")
-                bytes_read += len(chunk)
-        return line_count
-
-    @staticmethod
     def iter_complete_lines(
         sftp: paramiko.SFTPClient,
         remote_path: str,

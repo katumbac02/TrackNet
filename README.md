@@ -36,18 +36,18 @@ python main.py
 
 El Dashboard lista recursivamente los `.log` de la ruta SFTP configurada.
 Selecciona uno o varios archivos (Ctrl/Shift) y pulsa **Iniciar seguimiento**.
-Solo se vigilan los archivos seleccionados; para incluir logs nuevos de otra
-carpeta diaria, detén el seguimiento, actualiza la lista y vuelve a iniciarlo
-con la nueva selección.
+Los archivos seleccionados se vigilan en conjunto. Mientras el seguimiento
+está activo, puedes actualizar la lista, seleccionar más logs y pulsar
+**Agregar seleccionados**; se incorporan al mismo seguimiento.
 
-Al comenzar a vigilar un archivo por primera vez, TrackNet guarda su posición
-actual al final y procesa únicamente líneas completas agregadas después de ese
-momento. El byte y número de línea procesados se persisten en PostgreSQL, por lo
-que el seguimiento puede reanudarse tras reiniciar la aplicación. Cada evento
-de posición detectado crea un registro en el historial listo para envío manual;
-no se envía al API automáticamente. **Enviar posiciones seleccionadas** inicia
-los POST solo después de que el usuario lo indique. Usa **Detener** para parar
-el sondeo.
+Cuando se agrega un log sin cursor guardado, TrackNet lo procesa desde el
+principio y luego continúa con las nuevas líneas completas. Si ya tiene cursor,
+reanuda desde allí para evitar duplicados. El byte y número de línea procesados
+se persisten en PostgreSQL, por lo que el seguimiento puede reanudarse tras
+reiniciar la aplicación. Cada evento de posición detectado crea un registro en
+el historial listo para envío manual; no se envía al API automáticamente.
+**Enviar posiciones seleccionadas** inicia los POST solo después de que el
+usuario lo indique. Usa **Detener** para parar el sondeo.
 
 SFTP no ofrece notificaciones de cambios en este flujo, así que los archivos
 seleccionados se consultan cada 3 segundos por defecto. El intervalo se cambia

@@ -37,6 +37,8 @@ class DispatcherWindow:
         self.monitor_stop_event: threading.Event | None = None
         self.monitor_worker: threading.Thread | None = None
         self.monitoring = False
+        self.monitored_paths: set[str] = set()
+        self.monitored_paths_lock = threading.Lock()
         self.active_processing_id: UUID | None = None
         self.positions_generation = 0
         self.positions_rows: list[dict] = []
@@ -556,7 +558,7 @@ class DispatcherWindow:
         self.status_text.set(
             f"Seleccionados {len(selected_paths)} log(s) para seguimiento"
         )
-        self._set_busy(False)
+        self._set_busy(self.worker is not None and self.worker.is_alive())
 
     def _file_double_clicked(self, _event=None) -> None:
         self._file_selected()
@@ -570,17 +572,37 @@ class DispatcherWindow:
         if not selected_paths:
             messagebox.showwarning(
                 "Logs requeridos",
-                "Selecciona uno o más logs SFTP para iniciar el seguimiento.",
+                "Selecciona uno o más logs SFTP para iniciar o ampliar el seguimiento.",
                 parent=self.root,
             )
             return
-        if self.monitor_worker and self.monitor_worker.is_alive():
+        if (
+            self.monitoring
+            and self.monitor_worker
+            and self.monitor_worker.is_alive()
+        ):
+            with self.monitored_paths_lock:
+                new_paths = set(selected_paths) - self.monitored_paths
+                self.monitored_paths.update(new_paths)
+            if new_paths:
+                message = (
+                    f"Se agregaron {len(new_paths)} log(s) al seguimiento activo."
+                )
+                self.events.put({"type": "sftp_status", "message": message})
+            else:
+                self.status_text.set("Los logs seleccionados ya están en seguimiento.")
+            self._set_busy(self.worker is not None and self.worker.is_alive())
             return
+        if self.monitor_worker and self.monitor_worker.is_alive():
+            self.status_text.set("El seguimiento anterior está finalizando.")
+            return
+        with self.monitored_paths_lock:
+            self.monitored_paths = set(selected_paths)
         self.monitor_stop_event = threading.Event()
         self.monitor_worker = threading.Thread(
             target=self.dispatcher.monitor_sftp_logs,
             args=(
-                selected_paths,
+                self._get_monitored_paths,
                 self.monitor_stop_event,
                 self.events.put,
                 self._confirm_sftp_host_key,
@@ -591,6 +613,10 @@ class DispatcherWindow:
         self.monitoring = True
         self.monitor_worker.start()
         self._set_monitoring(True)
+
+    def _get_monitored_paths(self) -> list[str]:
+        with self.monitored_paths_lock:
+            return sorted(self.monitored_paths)
 
     def _confirm_sftp_host_key(self, hostname: str, fingerprint: str) -> bool:
         response: queue.Queue[bool] = queue.Queue(maxsize=1)
@@ -676,11 +702,8 @@ class DispatcherWindow:
             self._append_log("Solicitud de detención recibida.")
 
     def _set_busy(self, busy: bool) -> None:
-        selected = bool(self.file_tree.selection())
-        self.process_button.configure(
-            state="normal" if selected and not busy and not self.monitoring else "disabled"
-        )
-        controls_disabled = busy or self.monitoring
+        self._update_monitor_button(busy)
+        controls_disabled = busy
         self.browse_button.configure(
             state="disabled" if controls_disabled else "normal"
         )
@@ -699,20 +722,30 @@ class DispatcherWindow:
             self.progress.stop()
             self._history_selected()
 
-    def _set_monitoring(self, monitoring: bool) -> None:
-        selected = bool(self.file_tree.selection())
-        busy = self.worker is not None and self.worker.is_alive()
+    def _update_monitor_button(self, busy: bool) -> None:
+        selected_paths = {
+            self.file_paths[item_id]
+            for item_id in self.file_tree.selection()
+            if item_id in self.file_paths
+        }
+        with self.monitored_paths_lock:
+            available_paths = (
+                selected_paths - self.monitored_paths
+                if self.monitoring
+                else selected_paths
+            )
         self.process_button.configure(
-            state="normal" if selected and not monitoring and not busy else "disabled"
+            text="Agregar seleccionados" if self.monitoring else "Iniciar seguimiento",
+            state="normal" if available_paths and not busy else "disabled",
         )
+
+    def _set_monitoring(self, monitoring: bool) -> None:
         self.monitoring = monitoring
-        self.file_tree.state(["disabled"] if monitoring else ["!disabled"])
-        controls_disabled = monitoring or busy
-        self.browse_button.configure(
-            state="disabled" if controls_disabled else "normal"
-        )
+        busy = self.worker is not None and self.worker.is_alive()
+        self._update_monitor_button(busy)
+        self.browse_button.configure(state="disabled" if busy else "normal")
         self.refresh_files_button.configure(
-            state="disabled" if controls_disabled else "normal"
+            state="disabled" if busy else "normal"
         )
         self.stop_button.configure(
             state="normal" if monitoring or busy else "disabled"

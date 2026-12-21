@@ -20,6 +20,7 @@ from sftp_source import HostKeyConfirmation, SftpLogSource
 
 
 UpdateCallback = Callable[[dict[str, Any]], None]
+RemotePathsProvider = Callable[[], list[str]]
 
 
 class ProcessingCancelled(Exception):
@@ -55,22 +56,32 @@ class Dispatcher:
 
     def monitor_sftp_logs(
         self,
-        remote_paths: list[str],
+        get_remote_paths: RemotePathsProvider,
         stop_event: threading.Event,
         emit: UpdateCallback,
         confirm_host_key: HostKeyConfirmation | None = None,
     ) -> None:
-        if not remote_paths:
+        if not get_remote_paths():
             raise ValueError("Selecciona al menos un log SFTP para monitorear.")
         source = SftpLogSource(self.config, confirm_host_key)
-        emit(
-            {
-                "type": "sftp_status",
-                "message": f"Monitoreando {len(remote_paths)} log(s) SFTP...",
-            }
-        )
+        reported_paths: set[str] = set()
         try:
             while not stop_event.is_set():
+                remote_paths = get_remote_paths()
+                if not remote_paths:
+                    stop_event.wait(self.config.sftp_poll_interval_seconds)
+                    continue
+                current_paths = set(remote_paths)
+                if current_paths != reported_paths:
+                    emit(
+                        {
+                            "type": "sftp_status",
+                            "message": (
+                                f"Monitoreando {len(remote_paths)} log(s) SFTP..."
+                            ),
+                        }
+                    )
+                    reported_paths = current_paths
                 try:
                     with source.connected() as sftp:
                         for remote_path in remote_paths:
@@ -80,28 +91,22 @@ class Dispatcher:
                                 cursor = self.database.get_sftp_cursor(remote_path)
                                 size = source.file_size(sftp, remote_path)
                                 if cursor is None:
-                                    existing_lines = source.count_lines(
-                                        sftp,
-                                        remote_path,
-                                        size,
-                                    )
                                     self.database.save_sftp_cursor(
                                         remote_path,
-                                        size,
-                                        existing_lines,
+                                        0,
+                                        0,
                                         {},
                                     )
                                     emit(
                                         {
                                             "type": "sftp_status",
                                             "message": (
-                                                f"{remote_path}: punto de inicio "
-                                                "guardado al final del archivo; "
-                                                "se procesarán solo líneas nuevas."
+                                                f"{remote_path}: procesando desde "
+                                                "el inicio y siguiendo líneas nuevas."
                                             ),
                                         }
                                     )
-                                    continue
+                                    cursor = (0, 0, {})
 
                                 offset, line_number, parser_state = cursor
                                 if size < offset:

@@ -108,16 +108,6 @@ class SftpSourceTests(unittest.TestCase):
             [(len(first_line), len(first_line + new_line), "new event\n")],
         )
 
-    def test_count_lines_excludes_unterminated_final_line(self):
-        self.assertEqual(
-            SftpLogSource.count_lines(
-                FakeSftp(b"one\ntwo\nthree"),
-                "/logs/today.log",
-                len(b"one\ntwo\nthree"),
-            ),
-            2,
-        )
-
     def test_position_carries_state_from_previous_passenger_event(self):
         state = Dispatcher._advance_sftp_state(
             "@pIdEvento=54,@pCantidadPasajeros=12,"
