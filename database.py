@@ -217,6 +217,24 @@ class Database:
                 parser_state,
             )
 
+    def reset_sftp_cursors(self, remote_paths: list[str]) -> int:
+        if not remote_paths:
+            return 0
+        with self._connect() as connection:
+            for remote_path in remote_paths:
+                connection.execute(
+                    "DELETE FROM dispatcher_sftp_events WHERE remote_path = %s",
+                    (remote_path,),
+                )
+                self._upsert_sftp_cursor(
+                    connection,
+                    remote_path,
+                    0,
+                    0,
+                    {},
+                )
+        return len(remote_paths)
+
     def record_sftp_position(
         self,
         processing_id: UUID,

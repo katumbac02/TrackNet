@@ -227,6 +227,14 @@ class DispatcherWindow:
             state="disabled",
         )
         self.process_button.pack(fill="x", pady=(0, 6))
+        self.reset_cursor_button = self._button(
+            actions,
+            "Reprocesar historial seleccionado",
+            self.reset_selected_sftp_cursors,
+            "#8f5b2b",
+            state="disabled",
+        )
+        self.reset_cursor_button.pack(fill="x", pady=(0, 6))
         self.send_button = self._button(
             actions,
             "Enviar posiciones seleccionadas",
@@ -696,6 +704,68 @@ class DispatcherWindow:
         self.monitor_worker.start()
         self._set_monitoring(True)
 
+    def reset_selected_sftp_cursors(self) -> None:
+        selected_paths = [
+            self.file_paths[item_id]
+            for item_id in self.file_tree.selection()
+            if item_id in self.file_paths
+        ]
+        if not selected_paths:
+            messagebox.showwarning(
+                "Logs requeridos",
+                "Selecciona uno o más logs SFTP para reprocesar su historial.",
+                parent=self.root,
+            )
+            return
+        if self.monitoring or (
+            self.monitor_worker and self.monitor_worker.is_alive()
+        ):
+            messagebox.showwarning(
+                "Seguimiento activo",
+                "Detén el seguimiento antes de reiniciar los cursores.",
+                parent=self.root,
+            )
+            return
+        if not messagebox.askyesno(
+            "Reprocesar historial",
+            (
+                "Se volverán a leer desde el inicio los logs seleccionados. "
+                "Las posiciones históricas se crearán nuevamente y podrían "
+                "enviarse otra vez. Los registros anteriores no se borrarán. "
+                "¿Continuar?"
+            ),
+            parent=self.root,
+        ):
+            return
+
+        paths_to_reset = sorted(set(selected_paths))
+
+        def reset_cursors(
+            stop: threading.Event,
+            emit: Callable[[dict[str, Any]], None],
+        ) -> None:
+            emit(
+                {
+                    "type": "stage",
+                    "message": f"Reiniciando {len(paths_to_reset)} cursor(s) SFTP...",
+                }
+            )
+            if stop.is_set():
+                return
+            reset_count = self.dispatcher.database.reset_sftp_cursors(paths_to_reset)
+            emit(
+                {
+                    "type": "finished",
+                    "status": "reset",
+                    "message": (
+                        f"{reset_count} cursor(s) reiniciados. "
+                        "Inicia el seguimiento para leerlos desde el principio."
+                    ),
+                }
+            )
+
+        self._start_worker(reset_cursors)
+
     def _get_monitored_paths(self) -> list[str]:
         with self.monitored_paths_lock:
             return sorted(self.monitored_paths)
@@ -819,6 +889,13 @@ class DispatcherWindow:
         self.process_button.configure(
             text="Agregar seleccionados" if self.monitoring else "Iniciar seguimiento",
             state="normal" if available_paths and not busy else "disabled",
+        )
+        self.reset_cursor_button.configure(
+            state=(
+                "normal"
+                if selected_paths and not busy and not self.monitoring
+                else "disabled"
+            )
         )
 
     def _set_monitoring(self, monitoring: bool) -> None:

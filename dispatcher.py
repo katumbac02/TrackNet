@@ -65,6 +65,7 @@ class Dispatcher:
             raise ValueError("Selecciona al menos un log SFTP para monitorear.")
         source = SftpLogSource(self.config, confirm_host_key)
         reported_paths: set[str] = set()
+        waiting_paths: set[str] = set()
         try:
             while not stop_event.is_set():
                 remote_paths = get_remote_paths()
@@ -134,6 +135,22 @@ class Dispatcher:
                                             ),
                                         }
                                     )
+
+                                if offset >= size:
+                                    if remote_path not in waiting_paths:
+                                        emit(
+                                            {
+                                                "type": "sftp_status",
+                                                "message": (
+                                                    f"{remote_path}: sin líneas "
+                                                    f"nuevas; cursor en línea "
+                                                    f"{line_number}."
+                                                ),
+                                            }
+                                        )
+                                    waiting_paths.add(remote_path)
+                                else:
+                                    waiting_paths.discard(remote_path)
 
                                 for _, line_end, line in source.iter_complete_lines(
                                     sftp,

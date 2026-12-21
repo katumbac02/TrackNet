@@ -48,6 +48,11 @@ reiniciar la aplicación. Cada evento de posición detectado crea un registro en
 el historial listo para envío manual; no se envía al API automáticamente.
 **Enviar posiciones seleccionadas** inicia los POST solo después de que el
 usuario lo indique. Usa **Detener** para parar el sondeo.
+
+Si el monitor informa que no hay líneas nuevas y el cursor está al final, detén
+el seguimiento, selecciona esos logs y usa **Reprocesar historial seleccionado**
+para volver a leerlos desde el inicio. Esta acción requiere confirmación: crea
+registros nuevos para las posiciones históricas y puede permitir reenvíos.
 La pestaña **Seguimiento SFTP**, junto a **Posiciones procesadas**, muestra
 las últimas 500 líneas completas leídas, su archivo remoto, número y estado.
 Con doble clic se ve el contenido completo de la línea.
