@@ -2,6 +2,7 @@ import base64
 import hashlib
 import io
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -107,6 +108,46 @@ class SftpSourceTests(unittest.TestCase):
             lines,
             [(len(first_line), len(first_line + new_line), "new event\n")],
         )
+
+    def test_reads_only_lines_inside_initial_file_snapshot(self):
+        complete_line = b"existing line\n"
+        incomplete_snapshot_line = b"new line"
+        sftp = FakeSftp(complete_line + incomplete_snapshot_line + b"\n")
+
+        lines = list(
+            SftpLogSource.iter_complete_lines(
+                sftp,
+                "/logs/today.log",
+                0,
+                end_offset=len(complete_line + incomplete_snapshot_line),
+            )
+        )
+
+        self.assertEqual(lines, [(0, len(complete_line), "existing line\n")])
+
+    def test_initial_cursor_skips_existing_positions_and_preserves_parser_state(self):
+        contents = (
+            b"@pIdEvento=54,@pCantidadPasajeros=12,"
+            b"@pPasajerosSuben=2,@pPasajerosBajan=1\n"
+            b"@pIdEvento=1,@pFechaHoraEquipo='12-21-2026 09:00:00'\n"
+            b"partial"
+        )
+        dispatcher = object.__new__(Dispatcher)
+        source = object.__new__(SftpLogSource)
+
+        offset, line_number, parser_state = dispatcher._initial_sftp_cursor(
+            source,
+            FakeSftp(contents),
+            "/logs/today.log",
+            len(contents),
+            threading.Event(),
+        )
+
+        self.assertEqual(offset, len(contents) - len(b"partial"))
+        self.assertEqual(line_number, 2)
+        self.assertEqual(parser_state["pasajeros"], 12)
+        self.assertEqual(parser_state["suben"], 2)
+        self.assertTrue(parser_state["passenger_event"])
 
     def test_position_carries_state_from_previous_passenger_event(self):
         state = Dispatcher._advance_sftp_state(

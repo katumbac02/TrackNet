@@ -40,14 +40,18 @@ Los archivos seleccionados se vigilan en conjunto. Mientras el seguimiento
 está activo, puedes actualizar la lista, seleccionar más logs y pulsar
 **Agregar seleccionados**; se incorporan al mismo seguimiento.
 
-Cuando se agrega un log sin cursor guardado, TrackNet lo procesa desde el
-principio y luego continúa con las nuevas líneas completas. Si ya tiene cursor,
-reanuda desde allí para evitar duplicados. El byte y número de línea procesados
-se persisten en PostgreSQL, por lo que el seguimiento puede reanudarse tras
-reiniciar la aplicación. Cada evento de posición detectado crea un registro en
-el historial listo para envío manual; no se envía al API automáticamente.
+Cuando se agrega un log sin cursor guardado, TrackNet omite las líneas
+históricas, restaura el estado del parser y comienza después de la última línea
+completa. Si ya tiene cursor, reanuda desde allí para no saltarse líneas
+pendientes. El byte y número de línea procesados se persisten en PostgreSQL.
+Cada posición detectada queda lista para envío manual o automático.
 **Enviar posiciones seleccionadas** inicia los POST solo después de que el
 usuario lo indique. Usa **Detener** para parar el sondeo.
+En **Posiciones procesadas**, selecciona varias filas con Ctrl/Shift (o Ctrl+A)
+para enviar solo las posiciones elegidas.
+**Activar envío automático** envía las posiciones pendientes y las nuevas que
+se detecten; el mismo botón detiene el modo automático al terminar la solicitud
+HTTP en curso. Los controles laterales se pueden recorrer con su barra vertical.
 
 Si el monitor informa que no hay líneas nuevas y el cursor está al final, detén
 el seguimiento, selecciona esos logs y usa **Reprocesar historial seleccionado**

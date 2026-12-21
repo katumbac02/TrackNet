@@ -92,22 +92,44 @@ class Dispatcher:
                                 cursor = self.database.get_sftp_cursor(remote_path)
                                 size = source.file_size(sftp, remote_path)
                                 if cursor is None:
+                                    emit(
+                                        {
+                                            "type": "sftp_status",
+                                            "message": (
+                                                f"{remote_path}: saltando el "
+                                                "historial existente y siguiendo "
+                                                "desde la última línea completa..."
+                                            ),
+                                        }
+                                    )
+                                    offset, line_number, parser_state = (
+                                        self._initial_sftp_cursor(
+                                            source,
+                                            sftp,
+                                            remote_path,
+                                            size,
+                                            stop_event,
+                                        )
+                                    )
+                                    if stop_event.is_set():
+                                        break
                                     self.database.save_sftp_cursor(
                                         remote_path,
-                                        0,
-                                        0,
-                                        {},
+                                        offset,
+                                        line_number,
+                                        parser_state,
                                     )
                                     emit(
                                         {
                                             "type": "sftp_status",
                                             "message": (
-                                                f"{remote_path}: procesando desde "
-                                                "el inicio y siguiendo líneas nuevas."
+                                                f"{remote_path}: historial omitido "
+                                                f"hasta la línea {line_number}; "
+                                                "siguiendo líneas nuevas."
                                             ),
                                         }
                                     )
-                                    cursor = (0, 0, {})
+                                    cursor = (offset, line_number, parser_state)
 
                                 offset, line_number, parser_state = cursor
                                 if size < offset:
@@ -246,6 +268,30 @@ class Dispatcher:
                     "message": "Seguimiento SFTP detenido.",
                 }
             )
+
+    def _initial_sftp_cursor(
+        self,
+        source: SftpLogSource,
+        sftp,
+        remote_path: str,
+        size: int,
+        stop_event: threading.Event,
+    ) -> tuple[int, int, dict[str, Any]]:
+        offset = 0
+        line_number = 0
+        parser_state: dict[str, Any] = {}
+        for _, line_end, line in source.iter_complete_lines(
+            sftp,
+            remote_path,
+            0,
+            end_offset=size,
+        ):
+            if stop_event.is_set():
+                break
+            line_number += 1
+            parser_state = self._advance_sftp_state(line, parser_state)
+            offset = line_end
+        return offset, line_number, parser_state
 
     @staticmethod
     def _advance_sftp_state(
@@ -495,6 +541,109 @@ class Dispatcher:
                 }
             )
             raise
+
+    def send_selected_positions(
+        self,
+        selected_positions: list[tuple[UUID, int]],
+        stop_event: threading.Event,
+        emit: UpdateCallback,
+    ) -> None:
+        grouped_indexes: dict[UUID, set[int]] = {}
+        for processing_id, position_index in selected_positions:
+            if position_index < 0:
+                raise ValueError("El índice de posición no puede ser negativo.")
+            grouped_indexes.setdefault(processing_id, set()).add(position_index)
+        if not grouped_indexes:
+            raise ValueError("Selecciona al menos una posición para enviar.")
+
+        prepared_runs: dict[
+            UUID,
+            tuple[int, list[tuple[int, dict[str, Any]]]],
+        ] = {}
+        for processing_id, indexes in grouped_indexes.items():
+            run_status, total_records, output_path = self.database.get_run_to_send(
+                processing_id
+            )
+            if run_status != "parsed":
+                raise ValueError(
+                    f"La ejecución {processing_id} no está lista para envío "
+                    f"(estado: {run_status})."
+                )
+            payload = self._read_payload(Path(output_path))
+            if len(payload["posiciones"]) != total_records:
+                raise ValueError(
+                    f"El archivo de posiciones de {processing_id} no coincide "
+                    "con los registros guardados."
+                )
+            if any(index >= total_records for index in indexes):
+                raise ValueError(
+                    f"La ejecución {processing_id} no contiene una posición "
+                    "seleccionada."
+                )
+            prepared_runs[processing_id] = (
+                total_records,
+                [
+                    (
+                        index,
+                        self._api_position_payload(
+                            payload["envio_id"],
+                            payload["posiciones"][index],
+                        ),
+                    )
+                    for index in sorted(indexes)
+                ],
+            )
+
+        for processing_id, (total_records, positions) in prepared_runs.items():
+            emit(
+                {
+                    "type": "stage",
+                    "processing_id": str(processing_id),
+                    "message": (
+                        f"Enviando {len(positions)} posición(es) seleccionada(s) "
+                        f"de la ejecución {processing_id}..."
+                    ),
+                }
+            )
+            try:
+                self._deliver_positions(
+                    processing_id,
+                    positions,
+                    total_records,
+                    0,
+                    0,
+                    stop_event,
+                    emit,
+                    count_attempted_positions=True,
+                )
+            except ProcessingCancelled as exc:
+                self.database.update_run(
+                    processing_id,
+                    status="cancelled",
+                    error_message=str(exc),
+                    finished=True,
+                )
+                emit(
+                    {
+                        "type": "finished",
+                        "processing_id": str(processing_id),
+                        "status": "cancelled",
+                        "message": str(exc),
+                    }
+                )
+                return
+            except Exception as exc:
+                self.database.update_run(
+                    processing_id,
+                    status="failed",
+                    error_message=str(exc),
+                    finished=True,
+                )
+                self.logger.exception(
+                    "Falló el envío de posiciones seleccionadas de %s",
+                    processing_id,
+                )
+                raise
 
     def retry_run(
         self,
@@ -753,6 +902,7 @@ class Dispatcher:
         stop_event: threading.Event,
         emit: UpdateCallback,
         storage_errors: list[tuple[int, str]] | None = None,
+        count_attempted_positions: bool = False,
     ) -> None:
         api_errors: list[tuple[int, str, bool]] = []
         storage_errors = storage_errors or []
@@ -770,7 +920,11 @@ class Dispatcher:
                 stop_event,
                 emit,
             )
-            sent_records = max(sent_records, position_index + 1)
+            sent_records = (
+                sent_records + 1
+                if count_attempted_positions
+                else max(sent_records, position_index + 1)
+            )
             if api_confirmed:
                 confirmed_records += 1
             elif error:

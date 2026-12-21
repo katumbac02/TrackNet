@@ -38,6 +38,10 @@ class DispatcherWindow:
         self.monitor_stop_event: threading.Event | None = None
         self.monitor_worker: threading.Thread | None = None
         self.monitoring = False
+        self.auto_send_enabled = False
+        self.auto_send_stop_event: threading.Event | None = None
+        self.auto_send_thread: threading.Thread | None = None
+        self.auto_send_queue: queue.Queue[tuple[UUID, tuple[int, ...]]] = queue.Queue()
         self.monitored_paths: set[str] = set()
         self.monitored_paths_lock = threading.Lock()
         self.sftp_line_total = 0
@@ -47,8 +51,10 @@ class DispatcherWindow:
         self.active_processing_id: UUID | None = None
         self.positions_generation = 0
         self.positions_rows: list[dict] = []
+        self.position_run_refs: list[tuple[UUID | None, int]] = []
         self.position_render_offset = 0
         self.position_details: dict[str, dict] = {}
+        self.run_statuses: dict[str, str] = {}
         self.selected_file = tk.StringVar()
         self.status_text = tk.StringVar(value="Listo para procesar")
         self.input_dir = dispatcher.config.sftp_root
@@ -227,8 +233,32 @@ class DispatcherWindow:
             bg=self.COLORS["surface"],
         ).pack(anchor="w", padx=16, pady=(0, 8))
 
-        actions = tk.Frame(panel, bg=self.COLORS["surface"])
-        actions.pack(fill="x", padx=16, pady=(0, 14))
+        actions_viewport = tk.Frame(panel, bg=self.COLORS["surface"], height=150)
+        actions_viewport.pack(fill="x", padx=16, pady=(0, 14))
+        actions_viewport.pack_propagate(False)
+        self.actions_canvas = tk.Canvas(
+            actions_viewport,
+            height=150,
+            bg=self.COLORS["surface"],
+            highlightthickness=0,
+            borderwidth=0,
+        )
+        actions_scrollbar = ttk.Scrollbar(
+            actions_viewport,
+            orient="vertical",
+            command=self.actions_canvas.yview,
+        )
+        self.actions_canvas.configure(yscrollcommand=actions_scrollbar.set)
+        self.actions_canvas.pack(side="left", fill="both", expand=True)
+        actions_scrollbar.pack(side="right", fill="y")
+        actions = tk.Frame(self.actions_canvas, bg=self.COLORS["surface"])
+        self.actions_canvas_window = self.actions_canvas.create_window(
+            (0, 0),
+            window=actions,
+            anchor="nw",
+        )
+        actions.bind("<Configure>", self._update_actions_scroll_region)
+        self.actions_canvas.bind("<Configure>", self._resize_actions_content)
         self.process_button = self._button(
             actions,
             "Iniciar seguimiento",
@@ -253,6 +283,13 @@ class DispatcherWindow:
             state="disabled",
         )
         self.send_button.pack(fill="x", pady=(0, 6))
+        self.auto_send_button = self._button(
+            actions,
+            "Activar envío automático",
+            self.toggle_auto_send,
+            "#16825d",
+        )
+        self.auto_send_button.pack(fill="x", pady=(0, 6))
         self.stop_button = self._button(
             actions,
             "Detener",
@@ -336,7 +373,10 @@ class DispatcherWindow:
         ).pack(anchor="w", padx=12, pady=(10, 4))
         tk.Label(
             positions_panel,
-            text="Doble clic en una fila para ver todos los campos de la posición.",
+            text=(
+                "Ctrl/Shift o Ctrl+A para seleccionar varias posiciones; "
+                "doble clic para ver todos los campos."
+            ),
             font=("Segoe UI", 8),
             fg=self.COLORS["muted"],
             bg=self.COLORS["surface"],
@@ -363,7 +403,7 @@ class DispatcherWindow:
             positions_tree_frame,
             columns=position_columns,
             show="headings",
-            selectmode="browse",
+            selectmode="extended",
         )
         for column, heading, width in (
             ("index", "#", 55),
@@ -402,6 +442,9 @@ class DispatcherWindow:
         position_horizontal.grid(row=1, column=0, sticky="ew")
         positions_tree_frame.grid_rowconfigure(0, weight=1)
         positions_tree_frame.grid_columnconfigure(0, weight=1)
+        self.positions_tree.bind("<<TreeviewSelect>>", self._positions_selected)
+        self.positions_tree.bind("<Control-a>", self._select_all_positions)
+        self.positions_tree.bind("<Control-A>", self._select_all_positions)
         self.positions_tree.bind("<Double-1>", self._show_position_details)
 
         sftp_lines_panel = self._surface(sftp_tab)
@@ -618,6 +661,17 @@ class DispatcherWindow:
             cursor="hand2" if state == "normal" else "arrow",
         )
 
+    def _update_actions_scroll_region(self, _event=None) -> None:
+        self.actions_canvas.configure(
+            scrollregion=self.actions_canvas.bbox("all")
+        )
+
+    def _resize_actions_content(self, event) -> None:
+        self.actions_canvas.itemconfigure(
+            self.actions_canvas_window,
+            width=event.width,
+        )
+
     def refresh_files(self) -> None:
         if self.worker and self.worker.is_alive():
             return
@@ -707,6 +761,7 @@ class DispatcherWindow:
         self.sftp_positions_detected = 0
         self.positions_generation += 1
         self.positions_rows.clear()
+        self.position_run_refs.clear()
         self.position_render_offset = 0
         self.position_details.clear()
         for item in self.positions_tree.get_children():
@@ -812,6 +867,29 @@ class DispatcherWindow:
             return False
 
     def send_selected(self) -> None:
+        if self.auto_send_enabled or (
+            self.auto_send_thread and self.auto_send_thread.is_alive()
+        ):
+            self.status_text.set(
+                "Detén el envío automático antes de iniciar un envío manual."
+            )
+            return
+        if self.positions_tree.selection():
+            selected_positions = self._selected_position_refs()
+            if not selected_positions:
+                self.status_text.set(
+                    "No se pudo identificar la ejecución de las posiciones seleccionadas."
+                )
+                return
+            self._start_worker(
+                lambda stop, emit: self.dispatcher.send_selected_positions(
+                    selected_positions,
+                    stop,
+                    emit,
+                )
+            )
+            return
+
         selection = self.history_tree.selection()
         if not selection:
             return
@@ -827,6 +905,106 @@ class DispatcherWindow:
                 emit,
             )
         )
+
+    def toggle_auto_send(self) -> None:
+        if self.auto_send_enabled:
+            self.auto_send_enabled = False
+            if self.auto_send_stop_event:
+                self.auto_send_stop_event.set()
+            self.auto_send_button.configure(
+                text="Deteniendo envío automático...",
+                state="disabled",
+            )
+            self.status_text.set(
+                "El envío automático se detendrá al terminar la solicitud actual."
+            )
+            self._history_selected()
+            return
+        if self.worker and self.worker.is_alive():
+            self.status_text.set(
+                "Espera a que termine el envío actual antes de activar el automático."
+            )
+            return
+        if self.auto_send_thread and self.auto_send_thread.is_alive():
+            self.status_text.set("El envío automático anterior está finalizando.")
+            return
+
+        self.refresh_history()
+        pending_by_run: dict[UUID, set[int]] = {}
+        for processing_id, position_index in self.position_run_refs:
+            if (
+                processing_id is not None
+                and self.run_statuses.get(str(processing_id)) == "parsed"
+            ):
+                pending_by_run.setdefault(processing_id, set()).add(position_index)
+
+        self.auto_send_queue = queue.Queue()
+        for processing_id, indexes in pending_by_run.items():
+            self.auto_send_queue.put((processing_id, tuple(sorted(indexes))))
+
+        self.auto_send_stop_event = threading.Event()
+        self.auto_send_enabled = True
+        self.auto_send_button.configure(
+            text="Detener envío automático",
+            state="normal",
+        )
+        self.status_text.set(
+            "Envío automático activo: se enviarán las posiciones pendientes "
+            "y las nuevas que se detecten."
+        )
+        self.auto_send_thread = threading.Thread(
+            target=self._auto_send_loop,
+            args=(self.auto_send_stop_event,),
+            name="tracknet-auto-sender",
+            daemon=True,
+        )
+        self.auto_send_thread.start()
+        self._history_selected()
+
+    def _auto_send_loop(self, stop_event: threading.Event) -> None:
+        while not stop_event.is_set():
+            try:
+                processing_id, indexes = self.auto_send_queue.get(timeout=0.25)
+            except queue.Empty:
+                continue
+            try:
+                if stop_event.is_set():
+                    break
+                self.dispatcher.send_selected_positions(
+                    [(processing_id, index) for index in indexes],
+                    stop_event,
+                    self.events.put,
+                )
+            except Exception as exc:
+                self.logger.exception(
+                    "Falló el envío automático de %s",
+                    processing_id,
+                )
+                self.events.put(
+                    {
+                        "type": "error",
+                        "message": f"Envío automático de {processing_id}: {exc}",
+                    }
+                )
+            finally:
+                self.auto_send_queue.task_done()
+            self.events.put({"type": "auto_send_refresh"})
+        self.events.put({"type": "auto_send_stopped"})
+
+    def _selected_position_refs(self) -> list[tuple[UUID, int]]:
+        selected_positions: list[tuple[UUID, int]] = []
+        for item_id in self.positions_tree.selection():
+            try:
+                display_index = int(item_id)
+            except ValueError:
+                return []
+            if not 0 <= display_index < len(self.position_run_refs):
+                return []
+            processing_id, position_index = self.position_run_refs[display_index]
+            if processing_id is None:
+                return []
+            selected_positions.append((processing_id, position_index))
+        return selected_positions
 
     def retry_selected(self) -> None:
         selection = self.history_tree.selection()
@@ -875,7 +1053,19 @@ class DispatcherWindow:
             self.stop_event.set()
         if self.monitor_stop_event is not None:
             self.monitor_stop_event.set()
-        if (self.stop_event is not None) or (self.monitor_stop_event is not None):
+        if self.auto_send_enabled:
+            self.auto_send_enabled = False
+            if self.auto_send_stop_event is not None:
+                self.auto_send_stop_event.set()
+            self.auto_send_button.configure(
+                text="Deteniendo envío automático...",
+                state="disabled",
+            )
+        if (
+            self.stop_event is not None
+            or self.monitor_stop_event is not None
+            or self.auto_send_stop_event is not None
+        ):
             self.status_text.set("Deteniendo de forma segura...")
             self._append_log("Solicitud de detención recibida.")
 
@@ -952,11 +1142,13 @@ class DispatcherWindow:
             if selected
             else None
         )
+        self.run_statuses.clear()
         for item in self.history_tree.get_children():
             self.history_tree.delete(item)
         for row in rows:
             processing_id, started, filename, status, total, sent, confirmed, attempts, error = row
             item_id = str(processing_id)
+            self.run_statuses[item_id] = status
             started_text = started.strftime("%Y-%m-%d %H:%M:%S") if started else ""
             self.history_tree.insert(
                 "",
@@ -980,14 +1172,36 @@ class DispatcherWindow:
 
     def _history_selected(self, _event=None) -> None:
         selection = self.history_tree.selection()
-        if not selection or self.worker and self.worker.is_alive():
+        if (
+            self.worker and self.worker.is_alive()
+        ) or self.auto_send_enabled or (
+            self.auto_send_thread and self.auto_send_thread.is_alive()
+        ):
             self.send_button.configure(state="disabled")
             self.retry_button.configure(state="disabled")
             return
+        selected_position_rows = self.positions_tree.selection()
+        selected_positions = self._selected_position_refs()
+        if selected_position_rows:
+            sendable = bool(selected_positions) and all(
+                self.run_statuses.get(str(processing_id)) == "parsed"
+                for processing_id, _ in selected_positions
+            )
+            self.send_button.configure(
+                state="normal" if sendable else "disabled"
+            )
+        elif selection:
+            values = self.history_tree.item(selection[0], "values")
+            self.send_button.configure(
+                state="normal" if values and values[3] == "parsed" else "disabled"
+            )
+        else:
+            self.send_button.configure(state="disabled")
+
+        if not selection:
+            self.retry_button.configure(state="disabled")
+            return
         values = self.history_tree.item(selection[0], "values")
-        self.send_button.configure(
-            state="normal" if values and values[3] == "parsed" else "disabled"
-        )
         retryable_statuses = {
             "failed",
             "rejected",
@@ -1006,6 +1220,9 @@ class DispatcherWindow:
                 else "disabled"
             )
         )
+
+    def _positions_selected(self, _event=None) -> None:
+        self._history_selected()
 
     def _poll_events(self) -> None:
         try:
@@ -1069,8 +1286,10 @@ class DispatcherWindow:
             self._append_log(event["message"])
         elif event_type == "sftp_position":
             try:
-                self.active_processing_id = UUID(event["processing_id"])
+                processing_id = UUID(event["processing_id"])
+                self.active_processing_id = processing_id
             except ValueError:
+                processing_id = None
                 self.active_processing_id = None
             payload = event.get("position")
             positions = (
@@ -1088,6 +1307,16 @@ class DispatcherWindow:
                 return
             first_new_position = len(self.positions_rows)
             self.positions_rows.extend(positions)
+            self.position_run_refs.extend(
+                (processing_id, index) for index in range(len(positions))
+            )
+            if self.auto_send_enabled and processing_id is not None:
+                self.auto_send_queue.put(
+                    (
+                        processing_id,
+                        tuple(range(len(positions))),
+                    )
+                )
             self.position_render_offset = first_new_position
             self._render_positions_batch(self.positions_generation)
             self.positions_count.set(
@@ -1121,17 +1350,22 @@ class DispatcherWindow:
             self._append_log(event["message"])
         elif event_type == "parsed":
             processing_id = event.get("processing_id")
+            loaded_processing_id = None
             if processing_id:
                 try:
-                    self.active_processing_id = UUID(processing_id)
+                    loaded_processing_id = UUID(processing_id)
                 except ValueError:
-                    self.active_processing_id = None
+                    loaded_processing_id = None
+            self.active_processing_id = loaded_processing_id
             total = event["total_records"]
             self.stats["detectados"].set(str(total))
             self.stats["procesados"].set(str(total))
             self.stats["enviados"].set(str(event.get("sent_records", 0)))
             self.stats["confirmados"].set(str(event.get("confirmed_records", 0)))
-            self._load_positions_async(event["output_path"])
+            self._load_positions_async(
+                event["output_path"],
+                loaded_processing_id,
+            )
             self.status_text.set(f"Parser listo: {total:,} posiciones")
             self._append_log(
                 f"Parser completado: {total:,} posiciones. "
@@ -1141,6 +1375,11 @@ class DispatcherWindow:
             if event["generation"] != self.positions_generation:
                 return
             self.positions_rows = event["positions"]
+            processing_id = event.get("processing_id")
+            self.position_run_refs = [
+                (processing_id, index)
+                for index in range(len(self.positions_rows))
+            ]
             self.position_render_offset = 0
             self.position_details.clear()
             for item in self.positions_tree.get_children():
@@ -1209,8 +1448,23 @@ class DispatcherWindow:
         elif event_type == "worker_done":
             self._set_busy(False)
             self.refresh_history()
-
-    def _load_positions_async(self, output_path: str) -> None:
+        elif event_type == "auto_send_refresh":
+            self.refresh_history()
+        elif event_type == "auto_send_stopped":
+            self.auto_send_enabled = False
+            self.auto_send_stop_event = None
+            self.auto_send_thread = None
+            self.auto_send_button.configure(
+                text="Activar envío automático",
+                state="normal",
+            )
+            self._history_selected()
+            self.refresh_history()
+    def _load_positions_async(
+        self,
+        output_path: str,
+        processing_id: UUID | None = None,
+    ) -> None:
         self.positions_generation += 1
         generation = self.positions_generation
 
@@ -1230,6 +1484,7 @@ class DispatcherWindow:
                         "type": "positions_loaded",
                         "generation": generation,
                         "positions": positions,
+                        "processing_id": processing_id,
                     }
                 )
             except (OSError, json.JSONDecodeError, ValueError) as exc:
@@ -1427,6 +1682,8 @@ class DispatcherWindow:
             self.worker and self.worker.is_alive()
         ) or (
             self.monitor_worker and self.monitor_worker.is_alive()
+        ) or (
+            self.auto_send_thread and self.auto_send_thread.is_alive()
         ):
             self.stop_processing()
             self.root.after(100, self._wait_for_worker)
@@ -1438,6 +1695,8 @@ class DispatcherWindow:
             self.worker and self.worker.is_alive()
         ) or (
             self.monitor_worker and self.monitor_worker.is_alive()
+        ) or (
+            self.auto_send_thread and self.auto_send_thread.is_alive()
         ):
             self.root.after(100, self._wait_for_worker)
         else:

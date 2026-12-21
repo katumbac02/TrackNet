@@ -157,13 +157,18 @@ class SftpLogSource:
         sftp: paramiko.SFTPClient,
         remote_path: str,
         offset: int,
+        end_offset: int | None = None,
     ) -> Iterator[tuple[int, int, str]]:
         with sftp.open(remote_path, "rb") as remote_file:
             remote_file.seek(offset)
             while True:
                 start = int(remote_file.tell())
+                if end_offset is not None and start >= end_offset:
+                    return
                 raw_line = remote_file.readline()
                 if not raw_line or not raw_line.endswith(b"\n"):
                     return
                 end = int(remote_file.tell())
+                if end_offset is not None and end > end_offset:
+                    return
                 yield start, end, raw_line.decode("utf-8", errors="replace")
