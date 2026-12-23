@@ -23,6 +23,24 @@ class PositionTextTests(unittest.TestCase):
 
         self.assertIsNone(payload["posiciones"][0]["paneles"][0]["texto"])
 
+    def test_texto_uses_file_name_from_multimedia_event_57(self):
+        multimedia_event = parse_store_values(
+            "@pIdEvento=57,@pFileName='100000481-12-22-2026-20:56:52.wav'"
+        )
+        gps_event = parse_store_values("@pIdEvento=1,@pFileName=null")
+        next_gps_event = parse_store_values("@pIdEvento=1,@pFileName=null")
+
+        payload = build_positions_output(
+            [multimedia_event, gps_event, next_gps_event],
+            "test-envio",
+        )
+
+        self.assertEqual(
+            payload["posiciones"][0]["paneles"][0]["texto"],
+            "100000481-12-22-2026-20:56:52.wav",
+        )
+        self.assertIsNone(payload["posiciones"][1]["paneles"][0]["texto"])
+
 
 if __name__ == "__main__":
     unittest.main()

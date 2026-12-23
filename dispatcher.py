@@ -13,6 +13,7 @@ from config import AppConfig
 from database import Database
 from parse_gestor_trackme import (
     build_positions_output,
+    event_file_name,
     int_or_none,
     parse_store_values,
 )
@@ -393,10 +394,17 @@ class Dispatcher:
                 state[state_key] = value
         if event_id == 54:
             state["passenger_event"] = True
+        if event_id == 57:
+            file_name = event_file_name(event)
+            if file_name is None:
+                state.pop("file_name", None)
+            else:
+                state["file_name"] = file_name
         if event_id == 0:
             state["panic_pending"] = True
         elif event_id == 1 and consume_panic_on_gps:
             state["panic_pending"] = False
+            state.pop("file_name", None)
         return state
 
     @staticmethod
@@ -408,6 +416,12 @@ class Dispatcher:
         if not event or int_or_none(event.get("IdEvento")) != 1:
             return None
         event = dict(event)
+        if (
+            event_file_name(event) is None
+            and parser_state.get("file_name") is not None
+        ):
+            event["FileName"] = parser_state["file_name"]
+        parser_state.pop("file_name", None)
         if not int_or_none(event.get("LegajoConductor")):
             if parser_state.get("legajo") is not None:
                 event["LegajoConductor"] = str(parser_state["legajo"])

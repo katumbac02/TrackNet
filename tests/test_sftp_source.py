@@ -174,6 +174,34 @@ class SftpSourceTests(unittest.TestCase):
         self.assertEqual(cursor[2]["pasajeros"], 12)
         self.assertEqual(cursor[2]["suben"], 2)
 
+    def test_starting_at_gps_line_keeps_preceding_multimedia_filename(self):
+        multimedia_line = b"@pIdEvento=57,@pFileName='voice.wav'\n"
+        gps_line = b"@pIdEvento=1,@pFileName=null\n"
+        contents = multimedia_line + gps_line
+        dispatcher = object.__new__(Dispatcher)
+        source = object.__new__(SftpLogSource)
+
+        cursor = dispatcher._cursor_before_sftp_line(
+            source,
+            FakeSftp(contents),
+            "/logs/today.log",
+            2,
+            len(contents),
+            threading.Event(),
+        )
+        self.assertIsNotNone(cursor)
+        event = parse_store_values(gps_line.decode("utf-8"))
+        payload = dispatcher._position_from_sftp_event(
+            event,
+            cursor[2],
+            "/logs/today.log",
+        )
+
+        self.assertEqual(
+            payload["posiciones"][0]["paneles"][0]["texto"],
+            "voice.wav",
+        )
+
     def test_cursor_before_missing_line_fails_without_falling_back_to_start(self):
         dispatcher = object.__new__(Dispatcher)
         source = object.__new__(SftpLogSource)
@@ -210,6 +238,25 @@ class SftpSourceTests(unittest.TestCase):
         self.assertEqual(position["pasajeros_a_bordo"], 12)
         self.assertEqual(position["puertas"][0]["subidas"], 2)
         self.assertEqual(position["puertas"][1]["bajadas"], 1)
+
+    def test_sftp_position_uses_and_consumes_multimedia_file_name(self):
+        state = Dispatcher._advance_sftp_state(
+            "@pIdEvento=57,@pFileName='voice.wav'\n",
+            {},
+        )
+        position_event = parse_store_values("@pIdEvento=1,@pFileName=null\n")
+
+        payload = Dispatcher._position_from_sftp_event(
+            position_event,
+            state,
+            "/logs/today.log",
+        )
+
+        self.assertEqual(
+            payload["posiciones"][0]["paneles"][0]["texto"],
+            "voice.wav",
+        )
+        self.assertNotIn("file_name", state)
 
 
 if __name__ == "__main__":

@@ -60,6 +60,13 @@ def float_or_none(value):
         return None
 
 
+def event_file_name(event):
+    file_name = event.get("FileName")
+    if isinstance(file_name, str) and file_name.lower() in ("", "null"):
+        return None
+    return file_name
+
+
 def parse_log(path):
     events = []
     header_events = []
@@ -220,6 +227,7 @@ def build_positions_output(events, envio_id):
     pasajeros_suben = 0
     pasajeros_bajan = 0
     panico_pendiente = False
+    pending_file_name = None
     for event in reversed(events):
         candidate_legajo = int_or_none(event.get("LegajoConductor"))
         if candidate_legajo and candidate_legajo > 0:
@@ -241,6 +249,9 @@ def build_positions_output(events, envio_id):
                 pasajeros_a_bordo = event_count
             pasajeros_suben = int_or_none(event.get("PasajerosSuben")) or 0
             pasajeros_bajan = int_or_none(event.get("PasajerosBajan")) or 0
+        if event_id == 57:
+            pending_file_name = event_file_name(event)
+            continue
         if event_id != 1:
             continue
 
@@ -266,9 +277,8 @@ def build_positions_output(events, envio_id):
         lat = float_or_none(event.get("Latitud"))
         lon = float_or_none(event.get("Longitud"))
         gps_state = int_or_none(event.get("EstadoGps"))
-        file_name = event.get("FileName")
-        if isinstance(file_name, str) and file_name.lower() in ("", "null"):
-            file_name = None
+        file_name = event_file_name(event) or pending_file_name
+        pending_file_name = None
 
         posiciones.append({
             "registro_id": int_or_none(event.get("Secuencia")),
