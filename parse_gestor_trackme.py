@@ -266,6 +266,9 @@ def build_positions_output(events, envio_id):
         lat = float_or_none(event.get("Latitud"))
         lon = float_or_none(event.get("Longitud"))
         gps_state = int_or_none(event.get("EstadoGps"))
+        file_name = event.get("FileName")
+        if isinstance(file_name, str) and file_name.lower() in ("", "null"):
+            file_name = None
 
         posiciones.append({
             "registro_id": int_or_none(event.get("Secuencia")),
@@ -314,7 +317,7 @@ def build_positions_output(events, envio_id):
                     "numero": 1,
                     "nombre": "frontal",
                     "encendido": True,
-                    "texto": "",
+                    "texto": file_name,
                 },
             ],
         })

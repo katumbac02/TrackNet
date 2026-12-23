@@ -413,6 +413,7 @@ class DispatcherWindow:
             "pasajeros_a_bordo",
             "pasajeros_suben",
             "pasajeros_bajan",
+            "texto",
         )
         self.positions_tree = ttk.Treeview(
             positions_tree_frame,
@@ -436,6 +437,7 @@ class DispatcherWindow:
             ("pasajeros_a_bordo", "Pasajeros", 85),
             ("pasajeros_suben", "Suben", 70),
             ("pasajeros_bajan", "Bajan", 70),
+            ("texto", "Texto", 300),
         ):
             self.positions_tree.heading(column, text=heading)
             self.positions_tree.column(column, width=width, minwidth=60, anchor="w")
@@ -1663,6 +1665,13 @@ class DispatcherWindow:
             viaje = position.get("viaje")
             viaje = viaje if isinstance(viaje, dict) else {}
             puertas = position.get("puertas")
+            paneles = position.get("paneles")
+            panel = (
+                paneles[0]
+                if isinstance(paneles, list) and paneles
+                else paneles
+            )
+            texto = panel.get("texto") if isinstance(panel, dict) else None
             values = (
                 index + 1,
                 self._position_cell(position.get("registro_id")),
@@ -1679,6 +1688,7 @@ class DispatcherWindow:
                 self._position_cell(position.get("pasajeros_a_bordo")),
                 self._position_cell(self._door_passenger_total(puertas, "subidas")),
                 self._position_cell(self._door_passenger_total(puertas, "bajadas")),
+                self._position_cell(texto),
             )
             item_id = str(index)
             self.position_details[item_id] = position

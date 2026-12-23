@@ -99,9 +99,11 @@ Los eventos `54` del log alimentan `pasajeros_a_bordo` con
 como `subidas` de la puerta delantera y `PasajerosBajan` como `bajadas` de la
 posterior; el log no distingue conteos por puerta, así que esta distribución
 es una asignación de aplicación. El campo `paneles` contiene el panel frontal
-configurado como una lista. Los contadores también se muestran en la tabla de
-posiciones y, tras confirmación API, se conservan en columnas locales para
-auditoría.
+configurado como una lista; `paneles[0].texto` contiene el nombre del archivo
+multimedia (`FileName`) del evento o `null` cuando no existe. La tabla de
+posiciones muestra ese valor en la columna **Texto**. Los contadores también se
+muestran en la tabla de posiciones y, tras confirmación API, se conservan en
+columnas locales para auditoría.
 
 El parser existente en este repositorio se llama
 `parse_gestor_trackme.py` (con “r” después de `gesto`); no existe un archivo con
