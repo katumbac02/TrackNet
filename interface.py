@@ -52,6 +52,12 @@ class DispatcherWindow:
         self.positions_generation = 0
         self.positions_rows: list[dict] = []
         self.position_run_refs: list[tuple[UUID | None, int]] = []
+        self.position_item_ids: dict[tuple[UUID, int], str] = {}
+        self.sent_position_refs: set[tuple[UUID, int]] = set()
+        self.sftp_position_refs: set[tuple[UUID, int]] = set()
+        self.position_count_suffix = (
+            "posiciones cargadas · doble clic para ver el detalle completo"
+        )
         self.position_render_offset = 0
         self.position_details: dict[str, dict] = {}
         self.run_statuses: dict[str, str] = {}
@@ -193,12 +199,12 @@ class DispatcherWindow:
         self.process_button.pack(fill="x", pady=(0, 6))
         self.reset_cursor_button = self._button(
             actions,
-            "Reprocesar historial seleccionado",
+            "Reprocesar archivo completo",
             self.reset_selected_sftp_cursors,
             "#8f5b2b",
             state="disabled",
         )
-        #self.reset_cursor_button.pack(fill="x", pady=(0, 6))
+        self.reset_cursor_button.pack(fill="x", pady=(0, 6))
         self.send_button = self._button(
             actions,
             "Enviar posiciones seleccionadas",
@@ -403,6 +409,7 @@ class DispatcherWindow:
             "placa",
             "viaje_id",
             "encendido",
+            "boton_panico",
             "pasajeros_a_bordo",
             "pasajeros_suben",
             "pasajeros_bajan",
@@ -425,6 +432,7 @@ class DispatcherWindow:
             ("placa", "Placa", 90),
             ("viaje_id", "Viaje ID", 90),
             ("encendido", "Encendido", 80),
+            ("boton_panico", "Botón pánico", 105),
             ("pasajeros_a_bordo", "Pasajeros", 85),
             ("pasajeros_suben", "Suben", 70),
             ("pasajeros_bajan", "Bajan", 70),
@@ -679,8 +687,8 @@ class DispatcherWindow:
             activeforeground="#ffffff",
             disabledforeground="#dfe5ef",
             relief="flat",
-            padx=14,
-            pady=7,
+            padx=12,
+            pady=5,
             font=("Segoe UI", 9, "bold"),
             cursor="hand2" if state == "normal" else "arrow",
         )
@@ -793,17 +801,30 @@ class DispatcherWindow:
         if self.monitor_worker and self.monitor_worker.is_alive():
             self.status_text.set("El seguimiento anterior está finalizando.")
             return
+        self._start_sftp_monitor(selected_paths)
+
+    def _start_sftp_monitor(self, selected_paths: list[str]) -> None:
+        if self.monitor_worker and self.monitor_worker.is_alive():
+            self.status_text.set("El seguimiento anterior está finalizando.")
+            return
         with self.monitored_paths_lock:
             self.monitored_paths = set(selected_paths)
         self.sftp_positions_detected = 0
         self.positions_generation += 1
         self.positions_rows.clear()
         self.position_run_refs.clear()
+        self.position_item_ids.clear()
+        self.sent_position_refs.clear()
+        self.sftp_position_refs.clear()
         self.position_render_offset = 0
         self.position_details.clear()
         for item in self.positions_tree.get_children():
             self.positions_tree.delete(item)
         self.positions_count.set("Aún no hay posiciones cargadas")
+        self.position_count_suffix = (
+            "posiciones procesadas durante el seguimiento · "
+            "doble clic para ver el detalle completo"
+        )
         for key in ("detectados", "procesados", "enviados", "confirmados"):
             self.stats[key].set("0")
         self.monitor_stop_event = threading.Event()
@@ -844,12 +865,21 @@ class DispatcherWindow:
                 parent=self.root,
             )
             return
+        if self.auto_send_enabled or (
+            self.auto_send_thread and self.auto_send_thread.is_alive()
+        ):
+            messagebox.showwarning(
+                "Envío automático activo",
+                "Detén el envío automático antes de reprocesar el archivo.",
+                parent=self.root,
+            )
+            return
         if not messagebox.askyesno(
-            "Reprocesar historial",
+            "Reprocesar archivo completo",
             (
-                "Se volverán a leer desde el inicio los logs seleccionados. "
-                "Las posiciones históricas se crearán nuevamente y podrían "
-                "enviarse otra vez. Los registros anteriores no se borrarán. "
+                "Se volverá a leer desde el inicio todo el contenido de los "
+                "logs seleccionados y se crearán posiciones nuevas. Los datos "
+                "anteriores no se borrarán y podrían enviarse otra vez. "
                 "¿Continuar?"
             ),
             parent=self.root,
@@ -873,11 +903,17 @@ class DispatcherWindow:
             reset_count = self.dispatcher.database.reset_sftp_cursors(paths_to_reset)
             emit(
                 {
+                    "type": "sftp_reprocess_start",
+                    "paths": paths_to_reset,
+                }
+            )
+            emit(
+                {
                     "type": "finished",
                     "status": "reset",
                     "message": (
-                        f"{reset_count} cursor(s) reiniciados. "
-                        "Inicia el seguimiento para leerlos desde el principio."
+                        f"{reset_count} cursor(s) reiniciados; "
+                        "se inició la lectura completa de los archivos."
                     ),
                 }
             )
@@ -1276,7 +1312,9 @@ class DispatcherWindow:
 
     def _handle_event(self, event: dict) -> None:
         event_type = event.get("type")
-        if event_type == "sftp_confirm_host_key":
+        if event_type == "sftp_reprocess_start":
+            self._start_sftp_monitor(event["paths"])
+        elif event_type == "sftp_confirm_host_key":
             accepted = messagebox.askyesno(
                 "Confirmar clave del servidor SFTP",
                 (
@@ -1348,29 +1386,40 @@ class DispatcherWindow:
                 return
             first_new_position = len(self.positions_rows)
             self.positions_rows.extend(positions)
-            self.position_run_refs.extend(
+            new_refs = [
                 (processing_id, index) for index in range(len(positions))
-            )
+            ]
+            self.position_run_refs.extend(new_refs)
+            if processing_id is not None:
+                self.sftp_position_refs.update(
+                    (processing_id, index) for index in range(len(positions))
+                )
+                self.position_item_ids.update(
+                    {
+                        (processing_id, index): str(first_new_position + index)
+                        for index in range(len(positions))
+                    }
+                )
             if self.auto_send_enabled and processing_id is not None:
                 self.auto_send_queue.put(
-                    (
-                        processing_id,
-                        tuple(range(len(positions))),
-                    )
+                    (processing_id, tuple(range(len(positions))))
                 )
             self.position_render_offset = first_new_position
             self._render_positions_batch(self.positions_generation)
-            self.positions_count.set(
-                f"{len(self.positions_rows):,} posiciones procesadas durante "
-                "el seguimiento · doble clic para ver el detalle completo"
-            )
-            self.sftp_positions_detected += 1
+            self._update_positions_count()
+            self.sftp_positions_detected += len(positions)
             self.stats["detectados"].set(str(self.sftp_positions_detected))
             self.stats["procesados"].set(str(self.sftp_positions_detected))
-            self.status_text.set(
-                f"Nueva posición en la línea {event['line_number']}; "
-                "lista para envío manual."
-            )
+            if self.auto_send_enabled:
+                self.status_text.set(
+                    f"Nueva posición en la línea {event['line_number']}; "
+                    "agregada a la cola de envío automático."
+                )
+            else:
+                self.status_text.set(
+                    f"Nueva posición en la línea {event['line_number']}; "
+                    "lista para envío manual."
+                )
             if not self.sftp_refresh_pending:
                 self.sftp_refresh_pending = True
                 self.root.after(300, self._refresh_sftp_history)
@@ -1421,14 +1470,24 @@ class DispatcherWindow:
                 (processing_id, index)
                 for index in range(len(self.positions_rows))
             ]
+            self.position_item_ids = (
+                {
+                    (processing_id, index): str(index)
+                    for index in range(len(self.positions_rows))
+                }
+                if processing_id is not None
+                else {}
+            )
+            self.sent_position_refs.clear()
+            self.sftp_position_refs.clear()
+            self.position_count_suffix = (
+                "posiciones cargadas · doble clic para ver el detalle completo"
+            )
             self.position_render_offset = 0
             self.position_details.clear()
             for item in self.positions_tree.get_children():
                 self.positions_tree.delete(item)
-            self.positions_count.set(
-                f"{len(self.positions_rows):,} posiciones cargadas · "
-                "doble clic para ver el detalle completo"
-            )
+            self._update_positions_count()
             self._render_positions_batch(event["generation"])
         elif event_type == "positions_error":
             if event["generation"] == self.positions_generation:
@@ -1467,6 +1526,7 @@ class DispatcherWindow:
         elif event_type == "position_result":
             self.stats["enviados"].set(str(event["sent_records"]))
             self.stats["confirmados"].set(str(event["confirmed_records"]))
+            self._mark_position_sent(event)
             self.status_text.set(
                 f"Procesadas {event['sent_records']:,}/{event['total_records']:,}; "
                 f"confirmadas {event['confirmed_records']:,}"
@@ -1551,11 +1611,54 @@ class DispatcherWindow:
         self.sftp_refresh_pending = False
         self.refresh_history()
 
+    def _update_positions_count(self) -> None:
+        pending_count = max(0, len(self.positions_rows) - len(self.sent_position_refs))
+        self.positions_count.set(
+            f"{pending_count:,} {self.position_count_suffix}"
+        )
+
+    def _mark_position_sent(self, event: dict[str, Any]) -> None:
+        try:
+            processing_id = UUID(event["processing_id"])
+            position_index = event["position_index"]
+        except (KeyError, TypeError, ValueError):
+            return
+        if (
+            not isinstance(position_index, int)
+            or isinstance(position_index, bool)
+            or position_index < 0
+        ):
+            return
+
+        position_ref = (processing_id, position_index)
+        if (
+            position_ref in self.sent_position_refs
+            or position_ref not in self.position_item_ids
+        ):
+            return
+
+        self.sent_position_refs.add(position_ref)
+        item_id = self.position_item_ids.pop(position_ref)
+        if self.positions_tree.exists(item_id):
+            self.positions_tree.delete(item_id)
+        self.position_details.pop(item_id, None)
+
+        for key in ("detectados", "procesados"):
+            remaining = int(self.stats[key].get())
+            self.stats[key].set(str(max(0, remaining - 1)))
+        if position_ref in self.sftp_position_refs:
+            self.sftp_positions_detected -= 1
+            self.sftp_position_refs.remove(position_ref)
+        self._update_positions_count()
+
     def _render_positions_batch(self, generation: int) -> None:
         if generation != self.positions_generation:
             return
         batch_end = min(self.position_render_offset + 200, len(self.positions_rows))
         for index in range(self.position_render_offset, batch_end):
+            position_ref = self.position_run_refs[index]
+            if position_ref in self.sent_position_refs:
+                continue
             position = self.positions_rows[index]
             viaje = position.get("viaje")
             viaje = viaje if isinstance(viaje, dict) else {}
@@ -1572,6 +1675,7 @@ class DispatcherWindow:
                 self._position_cell(position.get("placa")),
                 self._position_cell(viaje.get("viaje_id")),
                 self._position_cell(position.get("encendido")),
+                self._position_cell(position.get("boton_panico")),
                 self._position_cell(position.get("pasajeros_a_bordo")),
                 self._position_cell(self._door_passenger_total(puertas, "subidas")),
                 self._position_cell(self._door_passenger_total(puertas, "bajadas")),

@@ -22,11 +22,26 @@ Copy-Item .env.example .env
 ```
 
 Edita `.env` y configura `TRACKNET_API_KEY`, la conexión PostgreSQL y
-`SFTP_PASSWORD` con las credenciales entregadas por tus administradores. No
-compartas las claves ni las guardes en el repositorio. Crea la base antes de
+`SFTP_PASSWORD` con las credenciales entregadas por tus administradores.
+Configura también `SQLSERVER_SERVER` y `SQLSERVER_DATABASE=TrackMe`; para
+`SQLSERVER_SERVER` usa solo el host; configura el puerto en `SQLSERVER_PORT`
+(por defecto `1433`). Para autenticación SQL, completa `SQLSERVER_USERNAME` y
+`SQLSERVER_PASSWORD`, o déjalos vacíos para usar autenticación de Windows.
+Debe estar instalado el
+driver ODBC indicado en `SQLSERVER_DRIVER`. No compartas las claves ni las
+guardes en el repositorio. Crea la base PostgreSQL antes de
 iniciar la aplicación, por ejemplo con `createdb tracknet` o desde `psql`. El
 Dispatcher crea las tablas al conectarse; `schema.sql` también contiene el DDL
 para una instalación manual.
+
+Al procesar cada posición con `TurnoTeoricoId`, TrackNet consulta
+`TrackMe.dbo.TurnoTeorico` y sus relaciones con `DiagramaServicio` y `Linea`.
+Envía el `DiagramaServicioId` como `viaje.viaje_id` y `idLinea` como
+`viaje.ruta_id`, y `Linea.Descripcion` como `viaje.ruta_nombre`. El `LegajoConductor`
+del evento busca `Conductor.Legajo` para crear `conductor_nombre` como
+`Apellido Nombre`; `conductor_cedula` se envía como `0000000000`. Si un turno o
+conductor indicado en el log no existe en SQL Server, el procesamiento se
+detiene y muestra el error en lugar de enviar datos incorrectos.
 
 ## Ejecución
 
@@ -54,13 +69,18 @@ usuario lo indique. Usa **Detener** para parar el sondeo.
 En **Posiciones procesadas**, selecciona varias filas con Ctrl/Shift (o Ctrl+A)
 para enviar solo las posiciones elegidas.
 **Activar envío automático** envía las posiciones pendientes y las nuevas que
-se detecten; el mismo botón detiene el modo automático al terminar la solicitud
-HTTP en curso. Los controles laterales se pueden recorrer con su barra vertical.
+se detecten, una por una y en el orden en que aparecen; el mismo botón detiene
+el modo automático al terminar la solicitud HTTP en curso. Los controles
+laterales se pueden recorrer con su barra vertical.
+Cuando termina el intento de envío de una posición, se quita de la lista y los
+contadores de detectados y procesados bajan solo por las posiciones enviadas;
+las demás permanecen disponibles.
 
 Si el monitor informa que no hay líneas nuevas y el cursor está al final, detén
-el seguimiento, selecciona esos logs y usa **Reprocesar historial seleccionado**
-para volver a leerlos desde el inicio. Esta acción requiere confirmación: crea
-registros nuevos para las posiciones históricas y puede permitir reenvíos.
+el seguimiento, selecciona esos logs y usa **Reprocesar archivo completo**.
+Después de confirmar, reinicia los cursores y comienza a leer todo el contenido
+desde el inicio. Esta acción crea registros nuevos para las posiciones
+históricas y puede permitir reenvíos; no elimina los registros anteriores.
 La pestaña **Seguimiento SFTP**, junto a **Posiciones procesadas**, muestra
 las últimas 500 líneas completas leídas, su archivo remoto, número y estado.
 Con doble clic se ve el contenido completo de la línea.

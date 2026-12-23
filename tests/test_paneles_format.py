@@ -24,6 +24,5 @@ class PanelesFormatTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "paneles debe ser una lista"):
             Dispatcher._api_position_payload("test-envio", {"paneles": None})
 
-
 if __name__ == "__main__":
     unittest.main()

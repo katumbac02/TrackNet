@@ -23,6 +23,15 @@ def _sftp_known_hosts_path() -> Path:
     return Path.home() / ".tracknet" / "sftp_known_hosts"
 
 
+def _env_bool(name: str, default: str) -> bool:
+    value = os.getenv(name, default).strip().lower()
+    if value in {"1", "true", "yes", "on"}:
+        return True
+    if value in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(f"{name} debe ser yes/no, true/false, on/off o 1/0.")
+
+
 @dataclass(frozen=True)
 class AppConfig:
     api_endpoint: str
@@ -38,6 +47,14 @@ class AppConfig:
     db_user: str
     db_password: str
     db_sslmode: str
+    sqlserver_driver: str
+    sqlserver_server: str
+    sqlserver_port: int
+    sqlserver_database: str
+    sqlserver_username: str
+    sqlserver_password: str
+    sqlserver_encrypt: bool
+    sqlserver_trust_server_certificate: bool
     sftp_host: str
     sftp_port: int
     sftp_username: str
@@ -70,6 +87,20 @@ class AppConfig:
             db_user=os.getenv("PGUSER", "postgres"),
             db_password=os.getenv("PGPASSWORD", ""),
             db_sslmode=os.getenv("PGSSLMODE", "prefer"),
+            sqlserver_driver=os.getenv(
+                "SQLSERVER_DRIVER",
+                "ODBC Driver 18 for SQL Server",
+            ).strip(),
+            sqlserver_server=os.getenv("SQLSERVER_SERVER", "").strip(),
+            sqlserver_port=int(os.getenv("SQLSERVER_PORT", "1433")),
+            sqlserver_database=os.getenv("SQLSERVER_DATABASE", "TrackMe").strip(),
+            sqlserver_username=os.getenv("SQLSERVER_USERNAME", "").strip(),
+            sqlserver_password=os.getenv("SQLSERVER_PASSWORD", ""),
+            sqlserver_encrypt=_env_bool("SQLSERVER_ENCRYPT", "yes"),
+            sqlserver_trust_server_certificate=_env_bool(
+                "SQLSERVER_TRUST_SERVER_CERTIFICATE",
+                "no",
+            ),
             sftp_host=os.getenv("SFTP_HOST", "10.0.171.41").strip(),
             sftp_port=int(os.getenv("SFTP_PORT", "22")),
             sftp_username=os.getenv("SFTP_USERNAME", "consorcio123").strip(),

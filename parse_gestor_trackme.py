@@ -219,6 +219,7 @@ def build_positions_output(events, envio_id):
     pasajeros_a_bordo = 0
     pasajeros_suben = 0
     pasajeros_bajan = 0
+    panico_pendiente = False
     for event in reversed(events):
         candidate_legajo = int_or_none(event.get("LegajoConductor"))
         if candidate_legajo and candidate_legajo > 0:
@@ -232,6 +233,8 @@ def build_positions_output(events, envio_id):
 
     for event in events:
         event_id = int_or_none(event.get("IdEvento"))
+        if event_id == 0:
+            panico_pendiente = True
         if event_id == 54:
             event_count = int_or_none(event.get("CantidadPasajeros"))
             if event_count is not None:
@@ -278,14 +281,18 @@ def build_positions_output(events, envio_id):
             "encendido": gps_state is not None and gps_state > 0,
             "version_programa": str(firmware) if firmware is not None else None,
             "conductor_cedula": str(legajo) if legajo and legajo > 0 else None,
+            "conductor_nombre": event.get("NombreConductor") or "",
             "viaje": {
                 "ruta_id": "",
+                "ruta_nombre": "",
                 "viaje_id": str(turn) if turn and turn > 0 else "",
                 "fecha": fecha or "",
                 "hora_inicio": hora_inicio or ""
             },
             "pasajeros_a_bordo": pasajeros_a_bordo,
-            "boton_panico": bool_value(event.get("IsPanico")),
+            "boton_panico": (
+                panico_pendiente or bool_value(event.get("IsPanico"))
+            ),
             "puertas": [
                 {
                     "numero": 1,
@@ -311,6 +318,7 @@ def build_positions_output(events, envio_id):
                 },
             ],
         })
+        panico_pendiente = False
 
     return {
         "envio_id": envio_id,

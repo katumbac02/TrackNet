@@ -17,6 +17,7 @@ from parse_gestor_trackme import (
     parse_store_values,
 )
 from sftp_source import HostKeyConfirmation, SftpLogSource
+from sqlserver import SqlServerTurnoLookup
 
 
 UpdateCallback = Callable[[dict[str, Any]], None]
@@ -47,6 +48,7 @@ class Dispatcher:
         self.database = database
         self.api_client = api_client
         self.logger = logger
+        self.sqlserver_turno_lookup = SqlServerTurnoLookup(config)
 
     def list_sftp_logs(
         self,
@@ -192,6 +194,10 @@ class Dispatcher:
                                         parser_state,
                                         remote_path,
                                     )
+                                    if position is not None:
+                                        self._enrich_positions(
+                                            position["posiciones"]
+                                        )
                                     line_status = "Leída"
                                     if position is None:
                                         self.database.save_sftp_cursor(
@@ -253,11 +259,11 @@ class Dispatcher:
                                     }
                                 )
                 except Exception as exc:
-                    self.logger.exception("Error de conexión al SFTP")
+                    self.logger.exception("Error durante el seguimiento SFTP")
                     emit(
                         {
                             "type": "sftp_error",
-                            "message": f"Error de conexión SFTP: {exc}",
+                            "message": f"Error durante el seguimiento SFTP: {exc}",
                         }
                     )
                 stop_event.wait(self.config.sftp_poll_interval_seconds)
@@ -289,7 +295,11 @@ class Dispatcher:
             if stop_event.is_set():
                 break
             line_number += 1
-            parser_state = self._advance_sftp_state(line, parser_state)
+            parser_state = self._advance_sftp_state(
+                line,
+                parser_state,
+                consume_panic_on_gps=True,
+            )
             offset = line_end
         return offset, line_number, parser_state
 
@@ -297,6 +307,7 @@ class Dispatcher:
     def _advance_sftp_state(
         line: str,
         parser_state: dict[str, Any],
+        consume_panic_on_gps: bool = False,
     ) -> dict[str, Any]:
         state = dict(parser_state)
         event = parse_store_values(line)
@@ -317,6 +328,10 @@ class Dispatcher:
                 state[state_key] = value
         if event_id == 54:
             state["passenger_event"] = True
+        if event_id == 0:
+            state["panic_pending"] = True
+        elif event_id == 1 and consume_panic_on_gps:
+            state["panic_pending"] = False
         return state
 
     @staticmethod
@@ -345,6 +360,9 @@ class Dispatcher:
         if not result["posiciones"]:
             return None
         position = result["posiciones"][0]
+        if parser_state.get("panic_pending"):
+            position["boton_panico"] = True
+            parser_state["panic_pending"] = False
         if "CantidadPasajeros" not in event and parser_state.get("pasajeros") is not None:
             position["pasajeros_a_bordo"] = parser_state["pasajeros"]
         if parser_state.get("passenger_event"):
@@ -407,6 +425,8 @@ class Dispatcher:
                 stop_event,
             )
             payload = self._read_payload(output_path)
+            self._enrich_positions(payload["posiciones"])
+            self._write_payload(output_path, payload)
             total_records = len(payload["posiciones"])
             if not total_records:
                 raise ValueError(
@@ -846,6 +866,69 @@ class Dispatcher:
         if not isinstance(payload.get("envio_id"), str) or not payload["envio_id"]:
             raise ValueError("El archivo del parser debe incluir un envio_id.")
         return payload
+
+    def _enrich_positions(self, positions: list[Any]) -> None:
+        for index, position in enumerate(positions):
+            if not isinstance(position, dict):
+                raise ValueError(
+                    f"La posición {index + 1} debe ser un objeto JSON."
+                )
+            viaje = position.get("viaje")
+            if not isinstance(viaje, dict):
+                raise ValueError(
+                    f"La posición {index + 1} no contiene un objeto viaje válido."
+                )
+            turno_id = int_or_none(viaje.get("viaje_id"))
+            if turno_id is None or turno_id <= 0:
+                viaje["viaje_id"] = ""
+                viaje["ruta_id"] = ""
+                viaje["ruta_nombre"] = ""
+            else:
+                turno_metadata = self.sqlserver_turno_lookup.lookup(turno_id)
+                if turno_metadata is None:
+                    raise LookupError(
+                        f"No existe TurnoTeorico con id {turno_id} en SQL Server."
+                    )
+                diagrama_servicio_id, linea_id, linea_nombre = turno_metadata
+                if (
+                    diagrama_servicio_id is None
+                    or linea_id is None
+                    or linea_nombre is None
+                ):
+                    raise LookupError(
+                        f"TurnoTeorico {turno_id} no tiene DiagramaServicioId, "
+                        "idLinea o descripción de línea asociado."
+                    )
+                viaje["viaje_id"] = str(diagrama_servicio_id)
+                viaje["ruta_id"] = str(linea_id)
+                viaje["ruta_nombre"] = str(linea_nombre)
+
+            legajo = int_or_none(position.get("conductor_cedula"))
+            if legajo is None or legajo <= 0:
+                position["conductor_nombre"] = ""
+            else:
+                conductor = self.sqlserver_turno_lookup.lookup_conductor(legajo)
+                if conductor is None:
+                    raise LookupError(
+                        f"No existe Conductor con legajo {legajo} en SQL Server."
+                    )
+                apellido, nombre = conductor
+                conductor_nombre = " ".join(
+                    str(value).strip()
+                    for value in (apellido, nombre)
+                    if value is not None and str(value).strip()
+                )
+                if not conductor_nombre:
+                    raise LookupError(
+                        f"Conductor con legajo {legajo} no tiene nombre completo."
+                    )
+                position["conductor_nombre"] = conductor_nombre
+            position["conductor_cedula"] = "0000000000"
+
+    @staticmethod
+    def _write_payload(output_path: Path, payload: dict[str, Any]) -> None:
+        with output_path.open("w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=2, ensure_ascii=False)
 
     def _deliver_payload(
         self,
