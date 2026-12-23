@@ -56,6 +56,71 @@ class Dispatcher:
     ) -> list[str]:
         return SftpLogSource(self.config, confirm_host_key).list_logs()
 
+    def reset_sftp_cursors_from_line(
+        self,
+        remote_paths: list[str],
+        start_line: int,
+        stop_event: threading.Event,
+        confirm_host_key: HostKeyConfirmation | None = None,
+    ) -> int:
+        if start_line < 1:
+            raise ValueError("El número de línea debe ser mayor que cero.")
+        if start_line == 1:
+            return self.database.reset_sftp_cursors(remote_paths)
+
+        source = SftpLogSource(self.config, confirm_host_key)
+        cursors: dict[str, tuple[int, int, dict[str, Any]]] = {}
+        with source.connected() as sftp:
+            for remote_path in remote_paths:
+                if stop_event.is_set():
+                    return 0
+                size = source.file_size(sftp, remote_path)
+                cursor = self._cursor_before_sftp_line(
+                    source,
+                    sftp,
+                    remote_path,
+                    start_line,
+                    size,
+                    stop_event,
+                )
+                if cursor is None:
+                    return 0
+                cursors[remote_path] = cursor
+
+        if stop_event.is_set():
+            return 0
+        reset_count = self.database.reset_sftp_cursors(remote_paths)
+        for remote_path, cursor in cursors.items():
+            self.database.save_sftp_cursor(remote_path, *cursor)
+        return reset_count
+
+    @staticmethod
+    def _cursor_before_sftp_line(
+        source: SftpLogSource,
+        sftp,
+        remote_path: str,
+        start_line: int,
+        size: int,
+        stop_event: threading.Event,
+    ) -> tuple[int, int, dict[str, Any]] | None:
+        parser_state: dict[str, Any] = {}
+        lines = source.iter_complete_lines(
+            sftp, remote_path, 0, end_offset=size
+        )
+        for line_number, (line_start, _, line) in enumerate(lines, start=1):
+            if stop_event.is_set():
+                return None
+            if line_number == start_line:
+                return line_start, line_number - 1, parser_state
+            parser_state = Dispatcher._advance_sftp_state(
+                line,
+                parser_state,
+                consume_panic_on_gps=True,
+            )
+        raise ValueError(
+            f"{remote_path}: no existe una línea completa número {start_line}."
+        )
+
     def monitor_sftp_logs(
         self,
         get_remote_paths: RemotePathsProvider,

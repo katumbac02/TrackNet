@@ -77,10 +77,13 @@ contadores de detectados y procesados bajan solo por las posiciones enviadas;
 las demás permanecen disponibles.
 
 Si el monitor informa que no hay líneas nuevas y el cursor está al final, detén
-el seguimiento, selecciona esos logs y usa **Reprocesar archivo completo**.
-Después de confirmar, reinicia los cursores y comienza a leer todo el contenido
-desde el inicio. Esta acción crea registros nuevos para las posiciones
-históricas y puede permitir reenvíos; no elimina los registros anteriores.
+el seguimiento, selecciona esos logs y usa **Reprocesar desde línea**.
+Después de confirmar, reinicia los cursores y comienza a leer desde la línea
+indicada, incluida (línea 1 si el campo temporal **Línea inicial** queda vacío).
+Esta acción crea registros nuevos para las posiciones leídas y puede permitir
+reenvíos; no elimina los registros anteriores. Las líneas anteriores se leen
+para restaurar el estado del parser, pero no se vuelven a registrar como
+posiciones.
 La pestaña **Seguimiento SFTP**, junto a **Posiciones procesadas**, muestra
 las últimas 500 líneas completas leídas, su archivo remoto, número y estado.
 Con doble clic se ve el contenido completo de la línea.

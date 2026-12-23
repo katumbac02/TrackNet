@@ -149,6 +149,45 @@ class SftpSourceTests(unittest.TestCase):
         self.assertEqual(parser_state["suben"], 2)
         self.assertTrue(parser_state["passenger_event"])
 
+    def test_cursor_before_requested_line_preserves_state_and_includes_target_line(self):
+        first_line = (
+            b"@pIdEvento=54,@pCantidadPasajeros=12,"
+            b"@pPasajerosSuben=2,@pPasajerosBajan=1\n"
+        )
+        second_line = b"@pIdEvento=1,@pFileName='voice.wav'\n"
+        contents = first_line + second_line
+        dispatcher = object.__new__(Dispatcher)
+        source = object.__new__(SftpLogSource)
+
+        cursor = dispatcher._cursor_before_sftp_line(
+            source,
+            FakeSftp(contents),
+            "/logs/today.log",
+            2,
+            len(contents),
+            threading.Event(),
+        )
+
+        self.assertIsNotNone(cursor)
+        self.assertEqual(cursor[0], len(first_line))
+        self.assertEqual(cursor[1], 1)
+        self.assertEqual(cursor[2]["pasajeros"], 12)
+        self.assertEqual(cursor[2]["suben"], 2)
+
+    def test_cursor_before_missing_line_fails_without_falling_back_to_start(self):
+        dispatcher = object.__new__(Dispatcher)
+        source = object.__new__(SftpLogSource)
+
+        with self.assertRaisesRegex(ValueError, "línea completa número 2"):
+            dispatcher._cursor_before_sftp_line(
+                source,
+                FakeSftp(b"one line\n"),
+                "/logs/today.log",
+                2,
+                len(b"one line\n"),
+                threading.Event(),
+            )
+
     def test_position_carries_state_from_previous_passenger_event(self):
         state = Dispatcher._advance_sftp_state(
             "@pIdEvento=54,@pCantidadPasajeros=12,"

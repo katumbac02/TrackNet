@@ -62,6 +62,7 @@ class DispatcherWindow:
         self.position_details: dict[str, dict] = {}
         self.run_statuses: dict[str, str] = {}
         self.selected_file = tk.StringVar()
+        self.start_line_var = tk.StringVar(value="")
         self.status_text = tk.StringVar(value="Listo para procesar")
         self.input_dir = dispatcher.config.sftp_root
         self.file_status = tk.StringVar(value="Cargando archivos...")
@@ -163,12 +164,12 @@ class DispatcherWindow:
             fg=self.COLORS["navy"],
             bg=self.COLORS["surface"],
         ).pack(anchor="w", padx=16, pady=(14, 7))
-        actions_viewport = tk.Frame(panel, bg=self.COLORS["surface"], height=150)
+        actions_viewport = tk.Frame(panel, bg=self.COLORS["surface"], height=180)
         actions_viewport.pack(fill="x", padx=16, pady=(0, 10))
         actions_viewport.pack_propagate(False)
         self.actions_canvas = tk.Canvas(
             actions_viewport,
-            height=150,
+            height=180,
             bg=self.COLORS["surface"],
             highlightthickness=0,
             borderwidth=0,
@@ -197,9 +198,24 @@ class DispatcherWindow:
             state="disabled",
         )
         self.process_button.pack(fill="x", pady=(0, 6))
+        start_line_row = tk.Frame(actions, bg=self.COLORS["surface"])
+        start_line_row.pack(fill="x", pady=(0, 6))
+        tk.Label(
+            start_line_row,
+            text="Línea inicial (vacío = 1):",
+            font=("Segoe UI", 9),
+            fg=self.COLORS["navy"],
+            bg=self.COLORS["surface"],
+        ).pack(side="left")
+        self.start_line_entry = ttk.Entry(
+            start_line_row,
+            textvariable=self.start_line_var,
+            width=8,
+        )
+        self.start_line_entry.pack(side="right")
         self.reset_cursor_button = self._button(
             actions,
-            "Reprocesar archivo completo",
+            "Reprocesar desde línea",
             self.reset_selected_sftp_cursors,
             "#8f5b2b",
             state="disabled",
@@ -846,6 +862,16 @@ class DispatcherWindow:
         self._set_monitoring(True)
 
     def reset_selected_sftp_cursors(self) -> None:
+        try:
+            start_line = self._parse_start_line(self.start_line_var.get())
+        except ValueError as exc:
+            messagebox.showwarning(
+                "Número de línea inválido",
+                str(exc),
+                parent=self.root,
+            )
+            return
+
         selected_paths = [
             self.file_paths[item_id]
             for item_id in self.file_tree.selection()
@@ -877,11 +903,11 @@ class DispatcherWindow:
             )
             return
         if not messagebox.askyesno(
-            "Reprocesar archivo completo",
+            "Reprocesar desde una línea",
             (
-                "Se volverá a leer desde el inicio todo el contenido de los "
-                "logs seleccionados y se crearán posiciones nuevas. Los datos "
-                "anteriores no se borrarán y podrían enviarse otra vez. "
+                f"Se volverán a leer los logs seleccionados desde la línea "
+                f"{start_line} inclusive y se crearán posiciones nuevas. "
+                "Los datos anteriores no se borrarán y podrían enviarse otra vez. "
                 "¿Continuar?"
             ),
             parent=self.root,
@@ -902,7 +928,21 @@ class DispatcherWindow:
             )
             if stop.is_set():
                 return
-            reset_count = self.dispatcher.database.reset_sftp_cursors(paths_to_reset)
+            reset_count = self.dispatcher.reset_sftp_cursors_from_line(
+                paths_to_reset,
+                start_line,
+                stop,
+                self._confirm_sftp_host_key,
+            )
+            if stop.is_set():
+                emit(
+                    {
+                        "type": "finished",
+                        "status": "cancelled",
+                        "message": "Reproceso cancelado; los cursores no se cambiaron.",
+                    }
+                )
+                return
             emit(
                 {
                     "type": "sftp_reprocess_start",
@@ -915,12 +955,26 @@ class DispatcherWindow:
                     "status": "reset",
                     "message": (
                         f"{reset_count} cursor(s) reiniciados; "
-                        "se inició la lectura completa de los archivos."
+                        f"se inició la lectura desde la línea {start_line}."
                     ),
                 }
             )
 
         self._start_worker(reset_cursors)
+
+    @staticmethod
+    def _parse_start_line(value: str) -> int:
+        if not value.strip():
+            return 1
+        try:
+            start_line = int(value.strip())
+        except ValueError as exc:
+            raise ValueError(
+                "Ingresa un número entero positivo o deja el campo vacío."
+            ) from exc
+        if start_line < 1:
+            raise ValueError("El número de línea debe ser mayor que cero.")
+        return start_line
 
     def _get_monitored_paths(self) -> list[str]:
         with self.monitored_paths_lock:
