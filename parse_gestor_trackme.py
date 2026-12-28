@@ -24,7 +24,7 @@ def parse_store_values(line):
 
 
 def parse_mdy(value):
-    if not value:
+    if not value or value.strip().lower() == "null":
         return None
     try:
         dt = datetime.strptime(value, "%m-%d-%Y %H:%M:%S").replace(tzinfo=ECUADOR)

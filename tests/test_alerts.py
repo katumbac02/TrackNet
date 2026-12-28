@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from dispatcher import Dispatcher
@@ -169,3 +170,33 @@ class AlertPayloadTests(unittest.TestCase):
 
         self.assertEqual(payload["posiciones"][0]["alertas"], [])
         self.assertNotIn("alertas", payload)
+
+    def test_alert_keeps_missing_values_as_json_null(self) -> None:
+        event = position_event(
+            Secuencia="null",
+            NumeroSerieEquipo="null",
+            FechaHoraEquipo="null",
+            Latitud="null",
+            Longitud="null",
+            Velocidad="61",
+            IsMaximaVelocidad="null",
+            IsAdvertenciaVelocidad="null",
+        )
+        position = build_positions_output([event], "sample")["posiciones"][0]
+        payload = Dispatcher._api_position_payload("sample", position)
+
+        serialized = json.loads(json.dumps(payload))
+        alert = serialized["posiciones"][0]["alertas"][0]
+
+        for field in (
+            "registro_id",
+            "consola_serie",
+            "fecha_hora",
+            "latitud",
+            "longitud",
+            "is_maxima_velocidad",
+            "is_advertencia_velocidad",
+            "umbral_60_kmh",
+        ):
+            self.assertIn(field, alert)
+            self.assertIsNone(alert[field])
