@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import stat
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Callable, Generator, Iterator
 
@@ -146,6 +147,47 @@ class SftpLogSource:
                         pending.append(remote_path)
                     elif entry.filename.lower().endswith(".log"):
                         paths.append(remote_path)
+        return sorted(paths, key=str.casefold)
+
+    def list_daily_system_logs(self, start_date: str) -> list[str]:
+        try:
+            first_day = datetime.strptime(start_date, "%Y%m%d").date()
+        except ValueError as exc:
+            raise ValueError(
+                "La fecha inicial debe tener el formato YYYYMMDD."
+            ) from exc
+
+        root = PurePosixPath(self.config.sftp_root)
+        paths: list[str] = []
+        with self.connected() as sftp:
+            for folder_entry in sftp.listdir_attr(str(root)):
+                if folder_entry.st_mode is None or not stat.S_ISDIR(
+                    folder_entry.st_mode
+                ):
+                    continue
+                try:
+                    folder_date = datetime.strptime(
+                        folder_entry.filename,
+                        "%Y%m%d",
+                    ).date()
+                except ValueError:
+                    continue
+                if folder_date < first_day:
+                    continue
+
+                daily_folder = root / folder_entry.filename
+                for entry in sftp.listdir_attr(str(daily_folder)):
+                    if (
+                        entry.st_mode is not None
+                        and stat.S_ISDIR(entry.st_mode)
+                    ):
+                        continue
+                    file_name = entry.filename.casefold()
+                    if (
+                        file_name.startswith("gestortrackme_sistema")
+                        and file_name.endswith(".log")
+                    ):
+                        paths.append(str(daily_folder / entry.filename))
         return sorted(paths, key=str.casefold)
 
     @staticmethod

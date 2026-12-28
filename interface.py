@@ -2,6 +2,7 @@ import json
 import queue
 import threading
 import tkinter as tk
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 from tkinter import messagebox, ttk
 from typing import Any, Callable
@@ -198,6 +199,14 @@ class DispatcherWindow:
             state="disabled",
         )
         self.process_button.pack(fill="x", pady=(0, 6))
+        self.daily_batch_button = self._button(
+            actions,
+            "Seguimiento diario + envío automático",
+            self.start_daily_batch,
+            self.COLORS["green"],
+            state="disabled",
+        )
+        self.daily_batch_button.pack(fill="x", pady=(0, 6))
         start_line_row = tk.Frame(actions, bg=self.COLORS["surface"])
         start_line_row.pack(fill="x", pady=(0, 6))
         tk.Label(
@@ -821,30 +830,102 @@ class DispatcherWindow:
             return
         self._start_sftp_monitor(selected_paths)
 
+    def _selected_daily_log_paths(self) -> list[str]:
+        selected_paths = [
+            self.file_paths[item_id]
+            for item_id in self.file_tree.selection()
+            if item_id in self.file_paths
+        ]
+        if not selected_paths:
+            return []
+        selected_folders = {
+            str(PurePosixPath(path).parent) for path in selected_paths
+        }
+        if len(selected_folders) != 1:
+            return []
+        folder = PurePosixPath(selected_paths[0]).parent
+        try:
+            datetime.strptime(folder.name, "%Y%m%d")
+        except ValueError:
+            return []
+        return sorted(
+            (
+                path
+                for path in self.file_paths.values()
+                if PurePosixPath(path).parent == folder
+                and PurePosixPath(path).name.casefold().startswith(
+                    "gestortrackme_sistema"
+                )
+                and PurePosixPath(path).suffix.casefold() == ".log"
+            ),
+            key=str.casefold,
+        )
+
+    def start_daily_batch(self) -> None:
+        if self.monitoring or (
+            self.monitor_worker and self.monitor_worker.is_alive()
+        ):
+            messagebox.showwarning(
+                "Seguimiento activo",
+                "Detén el seguimiento SFTP antes de iniciar el lote diario.",
+                parent=self.root,
+            )
+            return
+        if self.auto_send_enabled or (
+            self.auto_send_thread and self.auto_send_thread.is_alive()
+        ):
+            messagebox.showwarning(
+                "Envío automático activo",
+                "Detén el envío automático actual antes de iniciar el lote diario.",
+                parent=self.root,
+            )
+            return
+        paths = self._selected_daily_log_paths()
+        if not paths:
+            messagebox.showwarning(
+                "Carpeta diaria requerida",
+                (
+                    "Selecciona un archivo dentro de una carpeta de día "
+                    "(formato YYYYMMDD). El lote incluirá todos los archivos "
+                    "GestorTrackMe_Sistema*.log de esa carpeta."
+                ),
+                parent=self.root,
+            )
+            return
+        if self.worker and self.worker.is_alive():
+            return
+        folder = PurePosixPath(paths[0]).parent
+        if not messagebox.askyesno(
+            "Iniciar seguimiento diario",
+            (
+                f"El seguimiento comenzará en {folder.name} y continuará "
+                "automáticamente con las carpetas de los días siguientes.\n\n"
+                "Se leerán todos los logs GestorTrackMe_Sistema*.log desde el "
+                "cursor guardado (o desde el inicio si es la primera vez), y "
+                "las posiciones se enviarán automáticamente. Los fallos "
+                "quedan en Historial para reintento. El seguimiento permanece "
+                "activo hasta que pulses Detener. ¿Continuar?"
+            ),
+            parent=self.root,
+        ):
+            return
+        self._reset_sftp_position_view()
+        self._start_worker(
+            lambda stop, emit: self.dispatcher.monitor_sftp_daily_logs(
+                folder.name,
+                stop,
+                emit,
+                self._confirm_sftp_host_key,
+            )
+        )
+
     def _start_sftp_monitor(self, selected_paths: list[str]) -> None:
         if self.monitor_worker and self.monitor_worker.is_alive():
             self.status_text.set("El seguimiento anterior está finalizando.")
             return
         with self.monitored_paths_lock:
             self.monitored_paths = set(selected_paths)
-        self.sftp_positions_detected = 0
-        self.positions_generation += 1
-        self.positions_rows.clear()
-        self.position_run_refs.clear()
-        self.position_item_ids.clear()
-        self.sent_position_refs.clear()
-        self.sftp_position_refs.clear()
-        self.position_render_offset = 0
-        self.position_details.clear()
-        for item in self.positions_tree.get_children():
-            self.positions_tree.delete(item)
-        self.positions_count.set("Aún no hay posiciones cargadas")
-        self.position_count_suffix = (
-            "posiciones procesadas durante el seguimiento · "
-            "doble clic para ver el detalle completo"
-        )
-        for key in ("detectados", "procesados", "enviados", "confirmados"):
-            self.stats[key].set("0")
+        self._reset_sftp_position_view()
         self.monitor_stop_event = threading.Event()
         self.monitor_worker = threading.Thread(
             target=self.dispatcher.monitor_sftp_logs,
@@ -860,6 +941,27 @@ class DispatcherWindow:
         self.monitoring = True
         self.monitor_worker.start()
         self._set_monitoring(True)
+
+    def _reset_sftp_position_view(self) -> None:
+        self.sftp_positions_detected = 0
+        self.positions_generation += 1
+        self.active_processing_id = None
+        self.positions_rows.clear()
+        self.position_run_refs.clear()
+        self.position_item_ids.clear()
+        self.sent_position_refs.clear()
+        self.sftp_position_refs.clear()
+        self.position_render_offset = 0
+        self.position_details.clear()
+        for item in self.positions_tree.get_children():
+            self.positions_tree.delete(item)
+        self.positions_count.set("Aún no hay posiciones cargadas")
+        self.position_count_suffix = (
+            "posiciones detectadas desde SFTP · "
+            "doble clic para ver el detalle completo"
+        )
+        for key in ("detectados", "procesados", "enviados", "confirmados"):
+            self.stats[key].set("0")
 
     def reset_selected_sftp_cursors(self) -> None:
         try:
@@ -1010,6 +1112,7 @@ class DispatcherWindow:
                     "No se pudo identificar la ejecución de las posiciones seleccionadas."
                 )
                 return
+            self._reset_sftp_position_view()
             self._start_worker(
                 lambda stop, emit: self.dispatcher.send_selected_positions(
                     selected_positions,
@@ -1088,6 +1191,7 @@ class DispatcherWindow:
             daemon=True,
         )
         self.auto_send_thread.start()
+        self._update_daily_batch_button(False)
         self._history_selected()
 
     def _auto_send_loop(self, stop_event: threading.Event) -> None:
@@ -1200,6 +1304,7 @@ class DispatcherWindow:
 
     def _set_busy(self, busy: bool) -> None:
         self._update_monitor_button(busy)
+        self._update_daily_batch_button(busy)
         controls_disabled = busy
         self.browse_button.configure(
             state="disabled" if controls_disabled else "normal"
@@ -1243,6 +1348,22 @@ class DispatcherWindow:
             )
         )
 
+    def _update_daily_batch_button(self, busy: bool) -> None:
+        self.daily_batch_button.configure(
+            state=(
+                "normal"
+                if self._selected_daily_log_paths()
+                and not busy
+                and not self.monitoring
+                and not self.auto_send_enabled
+                and not (
+                    self.auto_send_thread
+                    and self.auto_send_thread.is_alive()
+                )
+                else "disabled"
+            )
+        )
+
     def _set_monitoring(self, monitoring: bool) -> None:
         self.monitoring = monitoring
         busy = self.worker is not None and self.worker.is_alive()
@@ -1254,6 +1375,7 @@ class DispatcherWindow:
         self.stop_button.configure(
             state="normal" if monitoring or busy else "disabled"
         )
+        self._update_daily_batch_button(busy)
 
     def refresh_history(self) -> None:
         try:
@@ -1456,7 +1578,11 @@ class DispatcherWindow:
                         for index in range(len(positions))
                     }
                 )
-            if self.auto_send_enabled and processing_id is not None:
+            if (
+                self.auto_send_enabled
+                and processing_id is not None
+                and not event.get("auto_send")
+            ):
                 self.auto_send_queue.put(
                     (processing_id, tuple(range(len(positions))))
                 )
@@ -1466,7 +1592,12 @@ class DispatcherWindow:
             self.sftp_positions_detected += len(positions)
             self.stats["detectados"].set(str(self.sftp_positions_detected))
             self.stats["procesados"].set(str(self.sftp_positions_detected))
-            if self.auto_send_enabled:
+            if event.get("auto_send"):
+                self.status_text.set(
+                    f"Nueva posición en la línea {event['line_number']}; "
+                    "se está enviando automáticamente."
+                )
+            elif self.auto_send_enabled:
                 self.status_text.set(
                     f"Nueva posición en la línea {event['line_number']}; "
                     "agregada a la cola de envío automático."
@@ -1615,6 +1746,7 @@ class DispatcherWindow:
                 text="Activar envío automático",
                 state="normal",
             )
+            self._update_daily_batch_button(False)
             self._history_selected()
             self.refresh_history()
     def _load_positions_async(

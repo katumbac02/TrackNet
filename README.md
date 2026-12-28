@@ -59,6 +59,23 @@ Los archivos seleccionados se vigilan en conjunto. Mientras el seguimiento
 está activo, puedes actualizar la lista, seleccionar más logs y pulsar
 **Agregar seleccionados**; se incorporan al mismo seguimiento.
 
+Para iniciar el seguimiento diario, selecciona un archivo dentro de una carpeta
+`YYYYMMDD` y pulsa **Seguimiento diario + envío automático**. El proceso
+comienza en esa fecha, incluye todos los `GestorTrackMe_Sistema*.log` y detecta
+automáticamente las carpetas de los días siguientes. Lee desde los cursores
+guardados (o desde el inicio la primera vez), vigila nuevas líneas y envía las
+posiciones. Déjalo activo para que continúe al cambiar el día; **Detener** lo
+para después de la solicitud HTTP en curso. Los cursores se guardan en
+PostgreSQL para reanudar al volver a iniciarlo. Si se cierra la aplicación,
+hay que iniciar de nuevo el seguimiento seleccionando la fecha desde la que se
+quiere continuar.
+
+Un rechazo o error definitivo queda guardado en el historial para reintento y
+el seguimiento continúa con las demás posiciones; los errores temporales usan
+los reintentos configurados. Los registros ya guardados para la misma ruta y
+posición no se duplican. Una última línea incompleta se procesa cuando termine
+con salto de línea.
+
 Cuando se agrega un log sin cursor guardado, TrackNet omite las líneas
 históricas, restaura el estado del parser y comienza después de la última línea
 completa. Si ya tiene cursor, reanuda desde allí para no saltarse líneas
@@ -72,6 +89,9 @@ para enviar solo las posiciones elegidas.
 se detecten, una por una y en el orden en que aparecen; el mismo botón detiene
 el modo automático al terminar la solicitud HTTP en curso. Los controles
 laterales se pueden recorrer con su barra vertical.
+Si el API no confirma una posición después de los reintentos, el envío
+automático continúa con las siguientes; el intento fallido queda guardado en
+el historial y se puede reenviar con **Reintentar envío seleccionado**.
 Cuando termina el intento de envío de una posición, se quita de la lista y los
 contadores de detectados y procesados bajan solo por las posiciones enviadas;
 las demás permanecen disponibles.

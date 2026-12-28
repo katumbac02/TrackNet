@@ -341,6 +341,251 @@ class Dispatcher:
                 }
             )
 
+    def monitor_sftp_daily_logs(
+        self,
+        start_date: str,
+        stop_event: threading.Event,
+        emit: UpdateCallback,
+        confirm_host_key: HostKeyConfirmation | None = None,
+    ) -> None:
+        source = SftpLogSource(self.config, confirm_host_key)
+        reported_paths: set[str] = set()
+        waiting_paths: set[str] = set()
+        emit(
+            {
+                "type": "sftp_status",
+                "message": (
+                    f"Seguimiento diario activo desde {start_date}; "
+                    "se buscarán también las carpetas de los días siguientes."
+                ),
+            }
+        )
+        try:
+            while not stop_event.is_set():
+                try:
+                    remote_paths = source.list_daily_system_logs(start_date)
+                except Exception as exc:
+                    self.logger.exception(
+                        "No se pudieron descubrir logs diarios en SFTP"
+                    )
+                    emit(
+                        {
+                            "type": "sftp_error",
+                            "message": f"No se pudieron actualizar los logs diarios: {exc}",
+                        }
+                    )
+                    stop_event.wait(self.config.sftp_poll_interval_seconds)
+                    continue
+
+                current_paths = set(remote_paths)
+                if current_paths != reported_paths:
+                    emit(
+                        {
+                            "type": "sftp_status",
+                            "message": (
+                                f"Vigilando {len(remote_paths)} log(s) diarios "
+                                f"desde {start_date}; se actualizará la lista "
+                                "automáticamente."
+                            ),
+                        }
+                    )
+                    reported_paths = current_paths
+                if not remote_paths:
+                    stop_event.wait(self.config.sftp_poll_interval_seconds)
+                    continue
+
+                try:
+                    with source.connected() as sftp:
+                        for remote_path in remote_paths:
+                            if stop_event.is_set():
+                                break
+                            try:
+                                cursor = self.database.get_sftp_cursor(remote_path)
+                                size = source.file_size(sftp, remote_path)
+                                if cursor is None:
+                                    offset, line_number, parser_state = 0, 0, {}
+                                    emit(
+                                        {
+                                            "type": "sftp_status",
+                                            "message": (
+                                                f"{remote_path}: leyendo desde el "
+                                                "inicio para recuperar el historial."
+                                            ),
+                                        }
+                                    )
+                                else:
+                                    offset, line_number, parser_state = cursor
+                                if size < offset:
+                                    self.logger.warning(
+                                        "El log SFTP se truncó: %s (%s < %s)",
+                                        remote_path,
+                                        size,
+                                        offset,
+                                    )
+                                    offset, line_number, parser_state = 0, 0, {}
+                                    self.database.save_sftp_cursor(
+                                        remote_path,
+                                        offset,
+                                        line_number,
+                                        parser_state,
+                                    )
+                                    emit(
+                                        {
+                                            "type": "sftp_status",
+                                            "message": (
+                                                f"{remote_path}: el archivo se "
+                                                "reinició; se retomará desde el inicio."
+                                            ),
+                                        }
+                                    )
+
+                                if offset >= size:
+                                    if remote_path not in waiting_paths:
+                                        emit(
+                                            {
+                                                "type": "sftp_status",
+                                                "message": (
+                                                    f"{remote_path}: esperando "
+                                                    f"nuevas líneas (línea {line_number})."
+                                                ),
+                                            }
+                                        )
+                                    waiting_paths.add(remote_path)
+                                    continue
+                                waiting_paths.discard(remote_path)
+
+                                for _, line_end, line in source.iter_complete_lines(
+                                    sftp,
+                                    remote_path,
+                                    offset,
+                                    end_offset=size,
+                                ):
+                                    if stop_event.is_set():
+                                        break
+                                    line_number += 1
+                                    parser_state = self._advance_sftp_state(
+                                        line,
+                                        parser_state,
+                                    )
+                                    event = parse_store_values(line)
+                                    position_payload = self._position_from_sftp_event(
+                                        event,
+                                        parser_state,
+                                        remote_path,
+                                    )
+                                    line_status = "Leída"
+                                    if position_payload is None:
+                                        self.database.save_sftp_cursor(
+                                            remote_path,
+                                            line_end,
+                                            line_number,
+                                            parser_state,
+                                        )
+                                    else:
+                                        self._enrich_positions(
+                                            position_payload["posiciones"]
+                                        )
+                                        processing_id = uuid4()
+                                        output_path = self._write_sftp_position(
+                                            remote_path,
+                                            line_end,
+                                            position_payload,
+                                        )
+                                        created = self.database.record_sftp_position(
+                                            processing_id,
+                                            remote_path,
+                                            line_end,
+                                            line_number,
+                                            parser_state,
+                                            str(output_path),
+                                        )
+                                        line_status = (
+                                            "Posición lista"
+                                            if created
+                                            else "Ya registrada"
+                                        )
+                                        if created:
+                                            emit(
+                                                {
+                                                    "type": "sftp_position",
+                                                    "processing_id": str(processing_id),
+                                                    "output_path": str(output_path),
+                                                    "position": position_payload,
+                                                    "remote_path": remote_path,
+                                                    "line_number": line_number,
+                                                    "total_records": 1,
+                                                    "auto_send": True,
+                                                }
+                                            )
+                                            status = self.send_selected_positions(
+                                                [(processing_id, 0)],
+                                                stop_event,
+                                                emit,
+                                            )
+                                            emit({"type": "auto_send_refresh"})
+                                            if status == "cancelled":
+                                                line_status = "Envío detenido"
+                                            elif status == "confirmed":
+                                                line_status = "Confirmada"
+                                            elif status != "confirmed":
+                                                line_status = (
+                                                    "Fallida; disponible en Historial"
+                                                )
+                                                emit(
+                                                    {
+                                                        "type": "sftp_status",
+                                                        "message": (
+                                                            f"{remote_path}, línea "
+                                                            f"{line_number}: envío "
+                                                            f"{status}; queda para "
+                                                            "reintento en Historial. "
+                                                            "Continúa el seguimiento."
+                                                        ),
+                                                    }
+                                                )
+
+                                    if position_payload is not None:
+                                        emit(
+                                            {
+                                                "type": "sftp_line",
+                                                "remote_path": remote_path,
+                                                "line_number": line_number,
+                                                "status": line_status,
+                                                "line": line.rstrip("\r\n"),
+                                            }
+                                        )
+                                    if stop_event.is_set():
+                                        break
+                            except Exception as exc:
+                                self.logger.exception(
+                                    "No se pudo procesar el log diario %s",
+                                    remote_path,
+                                )
+                                emit(
+                                    {
+                                        "type": "sftp_error",
+                                        "message": f"{remote_path}: {exc}",
+                                    }
+                                )
+                except Exception as exc:
+                    self.logger.exception(
+                        "Error durante el seguimiento SFTP diario"
+                    )
+                    emit(
+                        {
+                            "type": "sftp_error",
+                            "message": f"Error durante el seguimiento diario: {exc}",
+                        }
+                    )
+                stop_event.wait(self.config.sftp_poll_interval_seconds)
+        finally:
+            emit(
+                {
+                    "type": "sftp_finished",
+                    "message": "Seguimiento diario SFTP detenido.",
+                }
+            )
+
     def _initial_sftp_cursor(
         self,
         source: SftpLogSource,
@@ -646,7 +891,7 @@ class Dispatcher:
         selected_positions: list[tuple[UUID, int]],
         stop_event: threading.Event,
         emit: UpdateCallback,
-    ) -> None:
+    ) -> str:
         grouped_indexes: dict[UUID, set[int]] = {}
         for processing_id, position_index in selected_positions:
             if position_index < 0:
@@ -705,7 +950,7 @@ class Dispatcher:
                 }
             )
             try:
-                self._deliver_positions(
+                status = self._deliver_positions(
                     processing_id,
                     positions,
                     total_records,
@@ -715,6 +960,8 @@ class Dispatcher:
                     emit,
                     count_attempted_positions=True,
                 )
+                if status != "confirmed":
+                    return status
             except ProcessingCancelled as exc:
                 self.database.update_run(
                     processing_id,
@@ -730,7 +977,7 @@ class Dispatcher:
                         "message": str(exc),
                     }
                 )
-                return
+                return "cancelled"
             except Exception as exc:
                 self.database.update_run(
                     processing_id,
@@ -743,6 +990,7 @@ class Dispatcher:
                     processing_id,
                 )
                 raise
+        return "confirmed"
 
     def retry_run(
         self,
@@ -1065,7 +1313,7 @@ class Dispatcher:
         emit: UpdateCallback,
         storage_errors: list[tuple[int, str]] | None = None,
         count_attempted_positions: bool = False,
-    ) -> None:
+    ) -> str:
         api_errors: list[tuple[int, str, bool]] = []
         storage_errors = storage_errors or []
 
@@ -1159,6 +1407,7 @@ class Dispatcher:
                 ),
             }
         )
+        return final_run_status
 
     def _send_position(
         self,
