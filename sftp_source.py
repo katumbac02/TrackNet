@@ -149,13 +149,25 @@ class SftpLogSource:
                         paths.append(remote_path)
         return sorted(paths, key=str.casefold)
 
-    def list_daily_system_logs(self, start_date: str) -> list[str]:
+    def list_daily_system_logs(
+        self,
+        start_date: str,
+        end_date: str | None = None,
+    ) -> list[str]:
         try:
             first_day = datetime.strptime(start_date, "%Y%m%d").date()
         except ValueError as exc:
             raise ValueError(
                 "La fecha inicial debe tener el formato YYYYMMDD."
             ) from exc
+        last_day = None
+        if end_date is not None:
+            try:
+                last_day = datetime.strptime(end_date, "%Y%m%d").date()
+            except ValueError as exc:
+                raise ValueError(
+                    "La fecha final debe tener el formato YYYYMMDD."
+                ) from exc
 
         root = PurePosixPath(self.config.sftp_root)
         paths: list[str] = []
@@ -172,7 +184,9 @@ class SftpLogSource:
                     ).date()
                 except ValueError:
                     continue
-                if folder_date < first_day:
+                if folder_date < first_day or (
+                    last_day is not None and folder_date > last_day
+                ):
                     continue
 
                 daily_folder = root / folder_entry.filename
@@ -193,6 +207,47 @@ class SftpLogSource:
     @staticmethod
     def file_size(sftp: paramiko.SFTPClient, remote_path: str) -> int:
         return int(sftp.stat(remote_path).st_size)
+
+    @staticmethod
+    def last_complete_line_start(
+        sftp: paramiko.SFTPClient,
+        remote_path: str,
+        size: int,
+        chunk_size: int = 8192,
+    ) -> int:
+        if size <= 0:
+            return 0
+        if chunk_size < 1:
+            raise ValueError("chunk_size debe ser mayor que cero.")
+
+        with sftp.open(remote_path, "rb") as remote_file:
+            search_end = size
+            last_content = None
+            while search_end > 0:
+                chunk_start = max(0, search_end - chunk_size)
+                remote_file.seek(chunk_start)
+                chunk = remote_file.read(search_end - chunk_start)
+                for index in range(len(chunk) - 1, -1, -1):
+                    if chunk[index] not in (ord("\r"), ord("\n")):
+                        last_content = chunk_start + index
+                        break
+                if last_content is not None:
+                    break
+                search_end = chunk_start
+
+            if last_content is None:
+                return size
+
+            search_end = last_content
+            while search_end > 0:
+                chunk_start = max(0, search_end - chunk_size)
+                remote_file.seek(chunk_start)
+                chunk = remote_file.read(search_end - chunk_start)
+                newline_index = chunk.rfind(b"\n")
+                if newline_index >= 0:
+                    return chunk_start + newline_index + 1
+                search_end = chunk_start
+        return 0
 
     @staticmethod
     def iter_complete_lines(

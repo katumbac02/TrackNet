@@ -898,11 +898,12 @@ class DispatcherWindow:
         if not messagebox.askyesno(
             "Iniciar seguimiento diario",
             (
-                f"El seguimiento comenzará en {folder.name} y continuará "
-                "automáticamente con las carpetas de los días siguientes.\n\n"
+                f"El seguimiento comenzará en {folder.name}, procesará hasta "
+                "la fecha actual y ampliará el límite automáticamente cada día. "
+                "No incluirá carpetas de fechas futuras.\n\n"
                 "Se leerán todos los logs GestorTrackMe_Sistema*.log desde el "
-                "cursor guardado (o desde el inicio si es la primera vez), y "
-                "las posiciones se enviarán automáticamente. Los fallos "
+                "cursor guardado (o desde la última línea si es la primera vez), "
+                "y las posiciones se enviarán automáticamente. Los fallos "
                 "quedan en Historial para reintento. El seguimiento permanece "
                 "activo hasta que pulses Detener. ¿Continuar?"
             ),

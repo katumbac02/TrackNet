@@ -3,6 +3,7 @@ import tempfile
 import threading
 import unittest
 from contextlib import nullcontext
+from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -58,7 +59,32 @@ class CursorDatabase:
 
 
 class DailyMonitorTests(unittest.TestCase):
-    def test_lists_system_logs_from_start_date_and_later(self) -> None:
+    def test_initial_cursor_starts_at_latest_line(self) -> None:
+        contents = b"old position\nlatest position\n"
+        sftp = Mock()
+        sftp.open.return_value = BytesIO(contents)
+
+        self.assertEqual(
+            SftpLogSource.last_complete_line_start(
+                sftp,
+                "/logs/20261228/file.log",
+                len(contents),
+            ),
+            len(b"old position\n"),
+        )
+
+        partial_contents = b"old position\nnew partial"
+        sftp.open.return_value = BytesIO(partial_contents)
+        self.assertEqual(
+            SftpLogSource.last_complete_line_start(
+                sftp,
+                "/logs/20261228/file.log",
+                len(partial_contents),
+            ),
+            len(b"old position\n"),
+        )
+
+    def test_lists_system_logs_between_selected_and_current_dates(self) -> None:
         entries = {
             "/logs": [
                 SimpleNamespace(filename="20261227", st_mode=stat.S_IFDIR),
@@ -108,12 +134,19 @@ class DailyMonitorTests(unittest.TestCase):
                 "/logs/20261229/GestorTrackMe_Sistema_B.LOG",
             ],
         )
+        self.assertEqual(
+            source.list_daily_system_logs("20261227", "20261228"),
+            [
+                "/logs/20261227/GestorTrackMe_Sistema_old.log",
+                "/logs/20261228/GestorTrackMe_Sistema_A.log",
+            ],
+        )
 
     def test_discovers_tomorrow_and_continues_after_send_failure(self) -> None:
         today_path = "/logs/20261228/GestorTrackMe_Sistema_A.log"
         tomorrow_path = "/logs/20261229/GestorTrackMe_Sistema_A.log"
         file_lines = {
-            today_path: [position_line(1)],
+            today_path: [position_line(0), position_line(1)],
             tomorrow_path: [position_line(2)],
         }
         line_bytes = {
@@ -145,6 +178,16 @@ class DailyMonitorTests(unittest.TestCase):
             [today_path],
             [today_path, tomorrow_path],
         ]
+
+        def latest_line_start(_sftp, path, size):
+            del _sftp
+            contents = b"".join(line_bytes[path])[:size]
+            content_end = len(contents.rstrip(b"\r\n"))
+            previous_newline = contents.rfind(b"\n", 0, content_end)
+            return previous_newline + 1
+
+        source.last_complete_line_start.side_effect = latest_line_start
+
         def file_size(_sftp, path):
             del _sftp
             return sum(len(line) for line in line_bytes[path])

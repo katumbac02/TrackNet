@@ -61,10 +61,13 @@ está activo, puedes actualizar la lista, seleccionar más logs y pulsar
 
 Para iniciar el seguimiento diario, selecciona un archivo dentro de una carpeta
 `YYYYMMDD` y pulsa **Seguimiento diario + envío automático**. El proceso
-comienza en esa fecha, incluye todos los `GestorTrackMe_Sistema*.log` y detecta
-automáticamente las carpetas de los días siguientes. Lee desde los cursores
-guardados (o desde el inicio la primera vez), vigila nuevas líneas y envía las
-posiciones. Déjalo activo para que continúe al cambiar el día; **Detener** lo
+comienza en esa fecha y procesa carpetas hasta la fecha actual; no incluye
+carpetas con fechas futuras. Al cambiar la fecha, amplía automáticamente el
+limite e incorpora el nuevo día. Lee los `GestorTrackMe_Sistema*.log` desde los
+cursores guardados (o desde la última línea completa de cada archivo la primera
+vez), vigila nuevas líneas y envía las posiciones. Así evita cargar todo el
+historial al iniciar. Déjalo activo para que continúe al cambiar el día;
+**Detener** lo
 para después de la solicitud HTTP en curso. Los cursores se guardan en
 PostgreSQL para reanudar al volver a iniciarlo. Si se cierra la aplicación,
 hay que iniciar de nuevo el seguimiento seleccionando la fecha desde la que se
@@ -76,10 +79,10 @@ los reintentos configurados. Los registros ya guardados para la misma ruta y
 posición no se duplican. Una última línea incompleta se procesa cuando termine
 con salto de línea.
 
-Cuando se agrega un log sin cursor guardado, TrackNet omite las líneas
-históricas, restaura el estado del parser y comienza después de la última línea
-completa. Si ya tiene cursor, reanuda desde allí para no saltarse líneas
-pendientes. El byte y número de línea procesados se persisten en PostgreSQL.
+Cuando se agrega un log sin cursor guardado, TrackNet busca desde el final la
+última línea completa e inicia allí, sin recorrer el historial completo. Si ya
+tiene cursor, reanuda desde allí para no saltarse líneas pendientes. El byte y
+número de línea procesados se persisten en PostgreSQL.
 Cada posición detectada queda lista para envío manual o automático.
 **Enviar posiciones seleccionadas** inicia los POST solo después de que el
 usuario lo indique. Usa **Detener** para parar el sondeo.

@@ -4,6 +4,7 @@ import logging
 import subprocess
 import sys
 import threading
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 from uuid import UUID, uuid4
@@ -12,6 +13,7 @@ from api_client import ApiClient, ApiResult
 from config import AppConfig
 from database import Database
 from parse_gestor_trackme import (
+    ECUADOR,
     build_positions_output,
     event_file_name,
     int_or_none,
@@ -363,7 +365,11 @@ class Dispatcher:
         try:
             while not stop_event.is_set():
                 try:
-                    remote_paths = source.list_daily_system_logs(start_date)
+                    current_date = datetime.now(ECUADOR).strftime("%Y%m%d")
+                    remote_paths = source.list_daily_system_logs(
+                        start_date,
+                        current_date,
+                    )
                 except Exception as exc:
                     self.logger.exception(
                         "No se pudieron descubrir logs diarios en SFTP"
@@ -403,13 +409,30 @@ class Dispatcher:
                                 cursor = self.database.get_sftp_cursor(remote_path)
                                 size = source.file_size(sftp, remote_path)
                                 if cursor is None:
-                                    offset, line_number, parser_state = 0, 0, {}
+                                    offset, line_number, parser_state = (
+                                        self._initial_sftp_cursor(
+                                            source,
+                                            sftp,
+                                            remote_path,
+                                            size,
+                                            stop_event,
+                                        )
+                                    )
+                                    if stop_event.is_set():
+                                        break
+                                    self.database.save_sftp_cursor(
+                                        remote_path,
+                                        offset,
+                                        line_number,
+                                        parser_state,
+                                    )
                                     emit(
                                         {
                                             "type": "sftp_status",
                                             "message": (
-                                                f"{remote_path}: leyendo desde el "
-                                                "inicio para recuperar el historial."
+                                                f"{remote_path}: iniciando en la "
+                                                "última línea completa; se omite "
+                                                "el historial anterior."
                                             ),
                                         }
                                     )
@@ -594,25 +617,10 @@ class Dispatcher:
         size: int,
         stop_event: threading.Event,
     ) -> tuple[int, int, dict[str, Any]]:
-        offset = 0
-        line_number = 0
-        parser_state: dict[str, Any] = {}
-        for _, line_end, line in source.iter_complete_lines(
-            sftp,
-            remote_path,
-            0,
-            end_offset=size,
-        ):
-            if stop_event.is_set():
-                break
-            line_number += 1
-            parser_state = self._advance_sftp_state(
-                line,
-                parser_state,
-                consume_panic_on_gps=True,
-            )
-            offset = line_end
-        return offset, line_number, parser_state
+        if stop_event.is_set():
+            return 0, 0, {}
+        offset = source.last_complete_line_start(sftp, remote_path, size)
+        return offset, 0, {}
 
     @staticmethod
     def _advance_sftp_state(
