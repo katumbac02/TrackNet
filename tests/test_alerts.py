@@ -96,6 +96,8 @@ class AlertPayloadTests(unittest.TestCase):
         self.assertIsNone(alertas[3]["boton_panico"])
         self.assertIsNone(alertas[4]["puerta"])
         self.assertEqual(alertas[5]["desvio"], 4)
+        self.assertIsNone(alertas[0]["giro_izquierda"])
+        self.assertIsNone(alertas[0]["giro_derecha"])
         self.assertNotIn("alertas", payload)
 
     def test_excess_speed_alert_is_emitted_once_per_threshold_crossing(self) -> None:
@@ -109,13 +111,22 @@ class AlertPayloadTests(unittest.TestCase):
 
         positions = build_positions_output(events, "sample")["posiciones"]
 
-        self.assertEqual(positions[0]["alertas"], [])
+        self.assertEqual(
+            positions[0]["alertas"],
+            [{"giro_izquierda": None, "giro_derecha": None}],
+        )
         self.assertEqual(
             [alerta["tipo"] for alerta in positions[1]["alertas"]],
             ["exceso_velocidad"],
         )
-        self.assertEqual(positions[2]["alertas"], [])
-        self.assertEqual(positions[3]["alertas"], [])
+        self.assertEqual(
+            positions[2]["alertas"],
+            [{"giro_izquierda": None, "giro_derecha": None}],
+        )
+        self.assertEqual(
+            positions[3]["alertas"],
+            [{"giro_izquierda": None, "giro_derecha": None}],
+        )
         self.assertEqual(
             [alerta["tipo"] for alerta in positions[4]["alertas"]],
             ["exceso_velocidad"],
@@ -150,8 +161,14 @@ class AlertPayloadTests(unittest.TestCase):
             [alerta["tipo"] for alerta in first["posiciones"][0]["alertas"]],
             ["exceso_velocidad"],
         )
-        self.assertEqual(next_position["posiciones"][0]["alertas"], [])
-        self.assertEqual(below_threshold["posiciones"][0]["alertas"], [])
+        self.assertEqual(
+            next_position["posiciones"][0]["alertas"],
+            [{"giro_izquierda": None, "giro_derecha": None}],
+        )
+        self.assertEqual(
+            below_threshold["posiciones"][0]["alertas"],
+            [{"giro_izquierda": None, "giro_derecha": None}],
+        )
         self.assertEqual(
             [
                 alerta["tipo"]
@@ -160,7 +177,7 @@ class AlertPayloadTests(unittest.TestCase):
             ["exceso_velocidad"],
         )
 
-    def test_no_alert_data_is_serialized_as_empty_list(self) -> None:
+    def test_no_alert_data_shows_null_giro_fields(self) -> None:
         position = build_positions_output(
             [position_event()],
             "sample",
@@ -168,7 +185,10 @@ class AlertPayloadTests(unittest.TestCase):
 
         payload = Dispatcher._api_position_payload("sample", position)
 
-        self.assertEqual(payload["posiciones"][0]["alertas"], [])
+        self.assertEqual(
+            payload["posiciones"][0]["alertas"],
+            [{"giro_izquierda": None, "giro_derecha": None}],
+        )
         self.assertNotIn("alertas", payload)
 
     def test_alert_keeps_missing_values_as_json_null(self) -> None:

@@ -154,9 +154,12 @@ cuando está presente.
 
 El POST conserva el sobre `{ "envio_id": ..., "posiciones": [...] }` y los
 campos de cada posición, incluyendo `pasajeros_a_bordo`, `puertas` y `paneles`
-como lista. Cada posición incluye su propia lista `alertas`; queda como `[]`
-cuando no se detecta ninguna alerta. Los archivos históricos con `paneles`
-como objeto se normalizan a una lista de un elemento antes del envío.
+como lista. Cada posición incluye su propia lista `alertas`. Si no se detecta
+una alerta, la lista conserva un objeto con `giro_izquierda: null` y
+`giro_derecha: null` para mostrar que esos datos no existen en el log; ese
+objeto solo es un marcador de campos ausentes, no un giro detectado. Los
+archivos históricos con `paneles` como objeto se normalizan a una lista de un
+elemento antes del envío.
 Los contadores de subidas y bajadas se transmiten dentro de los objetos de
 `puertas`, no como campos adicionales de la posición. Se usa el endpoint
 `https://tracktotal.com:8111/api/tracknet/datos`; la aplicación valida el

@@ -259,6 +259,8 @@ def build_position_alerts(
             "latitud": position.get("latitud"),
             "longitud": position.get("longitud"),
             "velocidad_kmh": position.get("velocidad_kmh"),
+            "giro_izquierda": None,
+            "giro_derecha": None,
         }
         alert.update(details)
         alerts.append(alert)
@@ -312,6 +314,13 @@ def build_position_alerts(
             desvio=deviation,
         )
 
+    if not alerts:
+        alerts.append(
+            {
+                "giro_izquierda": None,
+                "giro_derecha": None,
+            }
+        )
     return alerts, current_speed_alert_active
 
 
