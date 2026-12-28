@@ -2,7 +2,6 @@ import argparse
 import json
 import re
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 
 ECUADOR = timezone(timedelta(hours=-5))
@@ -219,14 +218,127 @@ def bool_value(value):
         return False
 
 
-def build_positions_output(events, envio_id):
+def nullable_bool_value(value):
+    if value is None or str(value).strip().lower() in ("", "null"):
+        return None
+    return bool_value(value)
+
+
+def is_speed_alert_active(event):
+    speed = int_or_none(event.get("Velocidad"))
+    return (
+        bool_value(event.get("IsMaximaVelocidad"))
+        or bool_value(event.get("IsAdvertenciaVelocidad"))
+        or (speed is not None and speed > 60)
+    )
+
+
+def build_position_alerts(
+    event,
+    position,
+    previous_speed_alert_active=False,
+    panic_pending=False,
+    passenger_event_pending=False,
+    passengers_suben=None,
+    passengers_bajan=None,
+):
+    alerts = []
+    current_speed_alert_active = is_speed_alert_active(event)
+    serial = event.get("NumeroSerieEquipo")
+    if serial is None or str(serial).strip().lower() in ("", "null"):
+        serial = None
+    elif serial is not None:
+        serial = str(serial)
+
+    def add_alert(alert_type, **details):
+        alert = {
+            "registro_id": position.get("registro_id"),
+            "consola_serie": serial,
+            "fecha_hora": position.get("fecha_hora_gps"),
+            "tipo": alert_type,
+            "latitud": position.get("latitud"),
+            "longitud": position.get("longitud"),
+            "velocidad_kmh": position.get("velocidad_kmh"),
+        }
+        alert.update(details)
+        alerts.append(alert)
+
+    if current_speed_alert_active and not previous_speed_alert_active:
+        add_alert(
+            "exceso_velocidad",
+            is_maxima_velocidad=nullable_bool_value(
+                event.get("IsMaximaVelocidad")
+            ),
+            is_advertencia_velocidad=nullable_bool_value(
+                event.get("IsAdvertenciaVelocidad")
+            ),
+            umbral_60_kmh=None,
+        )
+
+    if passenger_event_pending:
+        passengers_in = passengers_suben
+        passengers_out = passengers_bajan
+    else:
+        passengers_in = int_or_none(event.get("PasajerosSuben"))
+        passengers_out = int_or_none(event.get("PasajerosBajan"))
+    if passengers_in is not None and passengers_in > 0:
+        add_alert(
+            "ingreso_pasajeros",
+            cantidad=passengers_in,
+            puerta=None,
+        )
+    if passengers_out is not None and passengers_out > 0:
+        add_alert(
+            "salida_pasajeros",
+            cantidad=passengers_out,
+            puerta=None,
+        )
+
+    if panic_pending or bool_value(event.get("IsPanico")):
+        add_alert("panico", boton_panico=None)
+
+    door_open = bool_value(event.get("pisPuertasAbierta"))
+    if door_open:
+        add_alert("puerta_abierta", puerta=None)
+
+    is_route_deviation = nullable_bool_value(event.get("IsDesvioRecorrido"))
+    is_schedule_deviation = nullable_bool_value(event.get("IsDesvioHorario"))
+    deviation = int_or_none(event.get("Desvio"))
+    if is_route_deviation or is_schedule_deviation or (deviation or 0) != 0:
+        add_alert(
+            "desvio",
+            is_desvio_recorrido=is_route_deviation,
+            is_desvio_horario=is_schedule_deviation,
+            desvio=deviation,
+        )
+
+    return alerts, current_speed_alert_active
+
+
+def build_positions_output(
+    events,
+    envio_id,
+    previous_speed_alert_active=False,
+    initial_panic_pending=False,
+    initial_passenger_counts=None,
+):
     posiciones = []
     fallback_legajo = None
     fallback_turn = None
     pasajeros_a_bordo = 0
-    pasajeros_suben = 0
-    pasajeros_bajan = 0
-    panico_pendiente = False
+    pasajeros_suben = (
+        int_or_none(str(initial_passenger_counts.get("suben")))
+        if initial_passenger_counts is not None
+        else 0
+    )
+    pasajeros_bajan = (
+        int_or_none(str(initial_passenger_counts.get("bajan")))
+        if initial_passenger_counts is not None
+        else 0
+    )
+    passenger_event_pending = initial_passenger_counts is not None
+    panico_pendiente = initial_panic_pending
+    speed_alert_active = previous_speed_alert_active
     pending_file_name = None
     for event in reversed(events):
         candidate_legajo = int_or_none(event.get("LegajoConductor"))
@@ -249,6 +361,7 @@ def build_positions_output(events, envio_id):
                 pasajeros_a_bordo = event_count
             pasajeros_suben = int_or_none(event.get("PasajerosSuben")) or 0
             pasajeros_bajan = int_or_none(event.get("PasajerosBajan")) or 0
+            passenger_event_pending = True
         if event_id == 57:
             pending_file_name = event_file_name(event)
             continue
@@ -280,7 +393,7 @@ def build_positions_output(events, envio_id):
         file_name = event_file_name(event) or pending_file_name
         pending_file_name = None
 
-        posiciones.append({
+        position = {
             "registro_id": int_or_none(event.get("Secuencia")),
             "consola_serie": f"CGI600-{serial}" if serial is not None else None,
             "placa": None,
@@ -330,8 +443,20 @@ def build_positions_output(events, envio_id):
                     "texto": file_name,
                 },
             ],
-        })
+        }
+        alerts, speed_alert_active = build_position_alerts(
+            event,
+            position,
+            previous_speed_alert_active=speed_alert_active,
+            panic_pending=panico_pendiente,
+            passenger_event_pending=passenger_event_pending,
+            passengers_suben=pasajeros_suben,
+            passengers_bajan=pasajeros_bajan,
+        )
+        position["alertas"] = alerts
+        posiciones.append(position)
         panico_pendiente = False
+        passenger_event_pending = False
 
     return {
         "envio_id": envio_id,
@@ -357,7 +482,7 @@ def main():
     )
     args = parser.parse_args()
 
-    events, headers = parse_log(args.log_file)
+    events, _ = parse_log(args.log_file)
     if args.esquema == "posiciones":
         output = build_positions_output(events, args.envio_id)
     else:

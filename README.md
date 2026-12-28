@@ -63,15 +63,25 @@ Para iniciar el seguimiento diario, selecciona un archivo dentro de una carpeta
 `YYYYMMDD` y pulsa **Seguimiento diario + envío automático**. El proceso
 comienza en esa fecha y procesa carpetas hasta la fecha actual; no incluye
 carpetas con fechas futuras. Al cambiar la fecha, amplía automáticamente el
-limite e incorpora el nuevo día. Lee los `GestorTrackMe_Sistema*.log` desde los
-cursores guardados (o desde la última línea completa de cada archivo la primera
-vez), vigila nuevas líneas y envía las posiciones. Así evita cargar todo el
-historial al iniciar. Déjalo activo para que continúe al cambiar el día;
-**Detener** lo
-para después de la solicitud HTTP en curso. Los cursores se guardan en
-PostgreSQL para reanudar al volver a iniciarlo. Si se cierra la aplicación,
-hay que iniciar de nuevo el seguimiento seleccionando la fecha desde la que se
-quiere continuar.
+límite e incorpora el nuevo día. Cada vez que inicia el seguimiento diario,
+comienza cada `GestorTrackMe_Sistema*.log` desde su última línea completa,
+incluso si existe un cursor guardado; así evita cargar el historial anterior.
+Durante esa sesión conserva los cursores para continuar leyendo líneas nuevas
+y enviar sus posiciones. Déjalo activo para que continúe al cambiar el día;
+**Detener** espera a que terminen las solicitudes HTTP que ya estén en curso.
+Durante la sesión, los cursores se guardan en PostgreSQL para continuar en cada
+sondeo. Si se cierra la aplicación o se detiene y se inicia de nuevo el
+seguimiento diario, cada archivo se posiciona otra vez en su última línea
+completa. Para procesar el historial desde el inicio de un archivo, detén el
+seguimiento, selecciona ese archivo, deja vacío **Línea inicial** (equivale a
+línea 1) y pulsa **Reprocesar desde línea**.
+
+Los archivos diarios se procesan concurrentemente: hasta cuatro workers
+trabajan en paralelo, cada uno con su propia conexión SFTP. Si hay más de
+cuatro archivos, los restantes se atienden en grupos; el orden se conserva
+dentro de cada archivo, aunque las posiciones de archivos distintos pueden
+enviarse al API al mismo tiempo y no tienen un orden global garantizado. Un
+error en un archivo no detiene los demás.
 
 Un rechazo o error definitivo queda guardado en el historial para reintento y
 el seguimiento continúa con las demás posiciones; los errores temporales usan
@@ -79,10 +89,11 @@ los reintentos configurados. Los registros ya guardados para la misma ruta y
 posición no se duplican. Una última línea incompleta se procesa cuando termine
 con salto de línea.
 
-Cuando se agrega un log sin cursor guardado, TrackNet busca desde el final la
-última línea completa e inicia allí, sin recorrer el historial completo. Si ya
-tiene cursor, reanuda desde allí para no saltarse líneas pendientes. El byte y
-número de línea procesados se persisten en PostgreSQL.
+En el seguimiento SFTP normal, cuando se agrega un log sin cursor guardado,
+TrackNet busca desde el final la última línea completa e inicia allí, sin
+recorrer el historial completo. Si ya tiene cursor, reanuda desde allí para no
+saltar líneas pendientes. El byte y número de línea procesados se persisten en
+PostgreSQL.
 Cada posición detectada queda lista para envío manual o automático.
 **Enviar posiciones seleccionadas** inicia los POST solo después de que el
 usuario lo indique. Usa **Detener** para parar el sondeo.
@@ -143,8 +154,9 @@ cuando está presente.
 
 El POST conserva el sobre `{ "envio_id": ..., "posiciones": [...] }` y los
 campos de cada posición, incluyendo `pasajeros_a_bordo`, `puertas` y `paneles`
-como lista. Los archivos históricos con `paneles` como objeto se normalizan a
-una lista de un elemento antes del envío.
+como lista. Cada posición incluye su propia lista `alertas`; queda como `[]`
+cuando no se detecta ninguna alerta. Los archivos históricos con `paneles`
+como objeto se normalizan a una lista de un elemento antes del envío.
 Los contadores de subidas y bajadas se transmiten dentro de los objetos de
 `puertas`, no como campos adicionales de la posición. Se usa el endpoint
 `https://tracktotal.com:8111/api/tracknet/datos`; la aplicación valida el

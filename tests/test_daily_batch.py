@@ -2,12 +2,14 @@ import stat
 import tempfile
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from api_client import ApiClient
 from dispatcher import Dispatcher
 from sftp_source import SftpLogSource
 
@@ -59,6 +61,20 @@ class CursorDatabase:
 
 
 class DailyMonitorTests(unittest.TestCase):
+    def test_api_client_keeps_a_session_per_worker_thread(self) -> None:
+        client = ApiClient("https://example.test", 1, "test-key")
+        sessions_ready = threading.Barrier(2)
+
+        def get_session():
+            session = client.session
+            sessions_ready.wait(timeout=5)
+            return session
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            sessions = list(executor.map(lambda _: get_session(), range(2)))
+
+        self.assertIsNot(sessions[0], sessions[1])
+
     def test_initial_cursor_starts_at_latest_line(self) -> None:
         contents = b"old position\nlatest position\n"
         sftp = Mock()
@@ -83,6 +99,66 @@ class DailyMonitorTests(unittest.TestCase):
             ),
             len(b"old position\n"),
         )
+
+    def test_daily_start_uses_latest_line_even_with_a_saved_cursor(self) -> None:
+        remote_path = "/logs/20261228/GestorTrackMe_Sistema_A.log"
+        lines = [position_line(10), position_line(11)]
+        encoded_lines = [line.encode("utf-8") for line in lines]
+        contents = b"".join(encoded_lines)
+        stop_event = threading.Event()
+        config = SimpleNamespace(
+            output_dir=Path("."),
+            sftp_poll_interval_seconds=0,
+        )
+        dispatcher = object.__new__(Dispatcher)
+        dispatcher.config = config
+        dispatcher.database = CursorDatabase()
+        dispatcher.database.cursors[remote_path] = (0, 0, {})
+        dispatcher.logger = Mock()
+        dispatcher._enrich_positions = Mock()
+
+        def send_selected(selected, stop, emit):
+            self.assertEqual([index for _, index in selected], [0])
+            self.assertIs(stop, stop_event)
+            self.assertTrue(callable(emit))
+            stop_event.set()
+            return "confirmed"
+
+        dispatcher.send_selected_positions = Mock(side_effect=send_selected)
+        source = Mock()
+        source.connected.return_value = nullcontext(object())
+        source.list_daily_system_logs.return_value = [remote_path]
+        source.file_size.return_value = len(contents)
+        source.last_complete_line_start.return_value = len(encoded_lines[0])
+
+        def complete_lines(_sftp, path, offset, end_offset=None):
+            del _sftp
+            self.assertEqual(path, remote_path)
+            current_offset = 0
+            for line in encoded_lines:
+                line_end = current_offset + len(line)
+                if current_offset >= offset and (
+                    end_offset is None or line_end <= end_offset
+                ):
+                    yield current_offset, line_end, line.decode("utf-8")
+                current_offset = line_end
+
+        source.iter_complete_lines.side_effect = complete_lines
+        emitted = []
+        with tempfile.TemporaryDirectory() as output_dir:
+            dispatcher.config.output_dir = Path(output_dir)
+            with patch("dispatcher.SftpLogSource", return_value=source):
+                dispatcher.monitor_sftp_daily_logs(
+                    "20261228",
+                    stop_event,
+                    emitted.append,
+                )
+
+        self.assertEqual(
+            dispatcher.database.events,
+            {(remote_path, len(contents))},
+        )
+        self.assertEqual(dispatcher.send_selected_positions.call_count, 1)
 
     def test_lists_system_logs_between_selected_and_current_dates(self) -> None:
         entries = {
@@ -144,10 +220,14 @@ class DailyMonitorTests(unittest.TestCase):
 
     def test_discovers_tomorrow_and_continues_after_send_failure(self) -> None:
         today_path = "/logs/20261228/GestorTrackMe_Sistema_A.log"
+        today_path_2 = "/logs/20261228/GestorTrackMe_Sistema_B.log"
+        today_path_3 = "/logs/20261228/GestorTrackMe_Sistema_C.log"
         tomorrow_path = "/logs/20261229/GestorTrackMe_Sistema_A.log"
         file_lines = {
-            today_path: [position_line(0), position_line(1)],
-            tomorrow_path: [position_line(2)],
+            today_path: [position_line(0)],
+            today_path_2: [position_line(1)],
+            today_path_3: [position_line(2)],
+            tomorrow_path: [position_line(3)],
         }
         line_bytes = {
             path: [line.encode("utf-8") for line in lines]
@@ -162,21 +242,41 @@ class DailyMonitorTests(unittest.TestCase):
         dispatcher.config = config
         dispatcher.database = CursorDatabase()
         dispatcher._enrich_positions = Mock()
-        send_results = iter(("rejected", "confirmed"))
+        send_lock = threading.Lock()
+        parallel_sends = threading.Barrier(3)
+        send_count = 0
+        active_sends = 0
+        max_active_sends = 0
 
-        def send_selected(_selected, _stop, _emit):
-            del _selected, _stop, _emit
-            result = next(send_results)
-            if result == "confirmed":
+        def send_selected(selected, stop, emit):
+            nonlocal active_sends, max_active_sends, send_count
+            self.assertEqual([index for _, index in selected], [0])
+            self.assertIs(stop, stop_event)
+            self.assertTrue(callable(emit))
+            with send_lock:
+                send_count += 1
+                current_send = send_count
+                active_sends += 1
+                max_active_sends = max(max_active_sends, active_sends)
+            try:
+                if current_send <= 3:
+                    parallel_sends.wait(timeout=5)
+                return "rejected" if current_send == 1 else "confirmed"
+            except threading.BrokenBarrierError:
                 stop_event.set()
-            return result
+                raise
+            finally:
+                with send_lock:
+                    active_sends -= 1
+                    if current_send == 4:
+                        stop_event.set()
 
         dispatcher.send_selected_positions = Mock(side_effect=send_selected)
         source = Mock()
         source.connected.return_value = nullcontext(object())
         source.list_daily_system_logs.side_effect = [
-            [today_path],
-            [today_path, tomorrow_path],
+            [today_path, today_path_2, today_path_3],
+            [today_path, today_path_2, today_path_3, tomorrow_path],
         ]
 
         def latest_line_start(_sftp, path, size):
@@ -217,8 +317,9 @@ class DailyMonitorTests(unittest.TestCase):
                 )
 
         self.assertEqual(source.list_daily_system_logs.call_count, 2)
-        self.assertEqual(dispatcher.send_selected_positions.call_count, 2)
-        self.assertEqual(len(dispatcher.database.events), 2)
+        self.assertEqual(dispatcher.send_selected_positions.call_count, 4)
+        self.assertEqual(max_active_sends, 3)
+        self.assertEqual(len(dispatcher.database.events), 4)
         self.assertTrue(
             any(
                 event.get("type") == "sftp_status"
@@ -227,12 +328,12 @@ class DailyMonitorTests(unittest.TestCase):
             )
         )
         self.assertEqual(
-            [
+            {
                 event["remote_path"]
                 for event in emitted
                 if event.get("type") == "sftp_position"
-            ],
-            [today_path, tomorrow_path],
+            },
+            {today_path, today_path_2, today_path_3, tomorrow_path},
         )
 
 

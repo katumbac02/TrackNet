@@ -1,4 +1,5 @@
 import json
+import threading
 from dataclasses import dataclass
 from typing import Any
 
@@ -26,7 +27,15 @@ class ApiClient:
         self.endpoint = endpoint
         self.timeout_seconds = timeout_seconds
         self.api_key = api_key
-        self.session = requests.Session()
+        self._thread_local = threading.local()
+
+    @property
+    def session(self) -> requests.Session:
+        session = getattr(self._thread_local, "session", None)
+        if session is None:
+            session = requests.Session()
+            self._thread_local.session = session
+        return session
 
     def send(self, payload: dict[str, Any]) -> ApiResult:
         try:

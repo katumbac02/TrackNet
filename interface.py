@@ -901,11 +901,13 @@ class DispatcherWindow:
                 f"El seguimiento comenzará en {folder.name}, procesará hasta "
                 "la fecha actual y ampliará el límite automáticamente cada día. "
                 "No incluirá carpetas de fechas futuras.\n\n"
-                "Se leerán todos los logs GestorTrackMe_Sistema*.log desde el "
-                "cursor guardado (o desde la última línea si es la primera vez), "
-                "y las posiciones se enviarán automáticamente. Los fallos "
-                "quedan en Historial para reintento. El seguimiento permanece "
-                "activo hasta que pulses Detener. ¿Continuar?"
+                "Cada archivo comenzará en su última línea completa; se omitirá "
+                "el historial anterior, aunque exista un cursor guardado. Las "
+                "posiciones nuevas se enviarán automáticamente. Los fallos "
+                "quedan en Historial para reintento. Para reprocesar un archivo "
+                "desde la línea 1, detén el seguimiento, selecciónalo y pulsa "
+                "Reprocesar desde línea con el campo vacío. El seguimiento "
+                "permanece activo hasta que pulses Detener. ¿Continuar?"
             ),
             parent=self.root,
         ):
