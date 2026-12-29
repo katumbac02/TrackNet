@@ -1120,6 +1120,8 @@ class Dispatcher:
                 }
             )
             attempted_indexes = set()
+            sent_position_indexes = set()
+            confirmed_position_indexes = set()
             for (
                 position_index,
                 payload,
@@ -1128,6 +1130,9 @@ class Dispatcher:
                 position_stored,
             ) in retry_items:
                 attempted_indexes.add(position_index)
+                sent_position_indexes.add(position_index)
+                if attempt_status == "confirmed" and api_ok is True:
+                    confirmed_position_indexes.add(position_index)
                 if (
                     attempt_status == "confirmed"
                     and api_ok is True
@@ -1184,6 +1189,8 @@ class Dispatcher:
                 stop_event,
                 emit,
                 storage_errors,
+                sent_position_indexes=sent_position_indexes,
+                confirmed_position_indexes=confirmed_position_indexes,
             )
         except ProcessingCancelled as exc:
             self.database.update_run(
@@ -1416,9 +1423,13 @@ class Dispatcher:
         emit: UpdateCallback,
         storage_errors: list[tuple[int, str]] | None = None,
         count_attempted_positions: bool = False,
+        sent_position_indexes: set[int] | None = None,
+        confirmed_position_indexes: set[int] | None = None,
     ) -> str:
         api_errors: list[tuple[int, str, bool]] = []
         storage_errors = storage_errors or []
+        sent_indexes = set(sent_position_indexes or ())
+        confirmed_indexes = set(confirmed_position_indexes or ())
 
         for position_index, payload in positions:
             if stop_event.is_set():
@@ -1433,13 +1444,11 @@ class Dispatcher:
                 stop_event,
                 emit,
             )
-            sent_records = (
-                sent_records + 1
-                if count_attempted_positions
-                else max(sent_records, position_index + 1)
-            )
+            sent_indexes.add(position_index)
+            sent_records = len(sent_indexes)
             if api_confirmed:
-                confirmed_records += 1
+                confirmed_indexes.add(position_index)
+                confirmed_records = len(confirmed_indexes)
             elif error:
                 api_errors.append(
                     (position_index, error, final_status == "rejected")

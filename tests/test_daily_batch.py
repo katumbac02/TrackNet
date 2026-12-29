@@ -8,6 +8,7 @@ from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+from uuid import UUID
 
 from api_client import ApiClient
 from dispatcher import Dispatcher
@@ -61,6 +62,46 @@ class CursorDatabase:
 
 
 class DailyMonitorTests(unittest.TestCase):
+    def test_deliver_positions_counts_each_unique_position(self) -> None:
+        dispatcher = object.__new__(Dispatcher)
+        dispatcher.database = Mock()
+        dispatcher._send_position = Mock(
+            side_effect=[
+                ("confirmed", True, None),
+                ("rejected", False, "rechazada"),
+                ("confirmed", True, None),
+            ]
+        )
+        stop_event = threading.Event()
+        emitted = []
+
+        status = dispatcher._deliver_positions(
+            UUID("00000000-0000-0000-0000-000000000001"),
+            [
+                (0, {"envio_id": "test", "posiciones": [{}]}),
+                (1, {"envio_id": "test", "posiciones": [{}]}),
+                (2, {"envio_id": "test", "posiciones": [{}]}),
+            ],
+            3,
+            0,
+            0,
+            stop_event,
+            emitted.append,
+        )
+
+        position_events = [
+            event for event in emitted if event["type"] == "position_result"
+        ]
+        self.assertEqual(status, "partial")
+        self.assertEqual(
+            [event["sent_records"] for event in position_events],
+            [1, 2, 3],
+        )
+        self.assertEqual(
+            [event["confirmed_records"] for event in position_events],
+            [1, 1, 2],
+        )
+
     def test_api_client_keeps_a_session_per_worker_thread(self) -> None:
         client = ApiClient("https://example.test", 1, "test-key")
         sessions_ready = threading.Barrier(2)
